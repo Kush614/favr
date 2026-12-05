@@ -32,6 +32,79 @@ https://github.com/user-attachments/assets/b828a1ca-0ad9-4b0b-a9f9-1cef7396135e
 
 <p align="center"><img src="docs/demo/highlights.gif" width="720" alt="favr highlights" /></p>
 
+## 🏆 How favr uses every sponsor
+
+Every sponsor powers a real, visible feature, and each one was verified live against the deployed app. All sponsor calls run in **Supabase Edge Functions**, so no key ever reaches the phone, and **every one has a fallback**, so the app keeps working if a service is down.
+
+| | Sponsor | What it powers in favr |
+|---|---|---|
+| 🎙️ | [**OpenAI**](#openai) | Voice → favor, photo/receipt → favor |
+| 🔒 | [**NYTE TrustedRouter**](#nyte-trustedrouter) | Every text AI call, unlogged, with an in-app privacy receipt |
+| 🔎 | [**Context.dev**](#contextdev) | Live local prices, YouTube how-tos, the kindness map |
+| 🎨 | [**Runware**](#runware) | Illustrated IOU cards and the Friendship Wrapped cover |
+| 🤖 | [**Boat**](#boat) | An agent in a cloud browser that finds a thank-you treat, on a map |
+| ⚡ | [**Supabase**](#supabase) | Auth, Postgres + RLS, Realtime, Storage, 7 Edge Functions |
+
+### OpenAI
+**Powers:** capturing a favor by **voice** and by **photo or receipt** (camera or gallery upload).
+- **Voice:** `gpt-4o-mini-transcribe` turns speech into text, then the favor is extracted and matched to group members.
+- **Photo / receipt:** `gpt-5.4-mini` vision reads the favor and the amount straight from the picture.
+- **Also:** `gpt-5.4-mini` is the backup text model if TrustedRouter is unreachable.
+- **Where:** `parse-favor` Edge Function → *Add a favor* screen (🎙️ Say it · 📷 Camera · 🖼️ Gallery).
+- **Verified live:** *"I drove Sam to the airport this morning"* → Kush → Sam, "Drove to the airport". A real Chipotle receipt → "bought takeout and guacamole", **$13.76 → 14 favrs**.
+- **Fallback:** a built-in text parser, and you can always type it.
+
+<p align="center"><img src="docs/screenshots/06-add-favor-ai.png" width="200" alt="Voice fill-in" /> <img src="docs/screenshots/27-receipt-upload.png" width="200" alt="Receipt read by OpenAI vision: $13.76 → 14 favrs" /></p>
+
+### NYTE TrustedRouter
+**Powers:** every text LLM call in the app, so prompts about people's friendships are **not logged**.
+- **Model:** `deepseek/deepseek-flash` through TrustedRouter's OpenAI-compatible `/v1/chat/completions`.
+- **Used for:** extracting who did what (`parse-favor`), the price estimate fallback (`value-favor`), writing the wordless scene for each card (`favor-card`), writing the Friendship Wrapped story (`wrapped`) and the map placement fallback (`locate-favors`).
+- **Visible in the app:** a 🔒 **privacy receipt** under every AI fill-in, read from TrustedRouter's own usage data: *"Read privately via NYTE TrustedRouter · Prompt not logged · deepseek-flash · $0.00017"*. Wrapped shows "Written privately via NYTE TrustedRouter".
+- **Fallback:** OpenAI directly (`LLM_PROVIDER=openai` flips the order), and each route falls back to the other.
+
+<p align="center"><img src="docs/screenshots/06-add-favor-ai.png" width="200" alt="Privacy receipt under the AI fill-in" /> <img src="docs/screenshots/20-wrapped-1.png" width="200" alt="Wrapped story written via TrustedRouter" /></p>
+
+### Context.dev
+**Powers:** three features, all through the **Answers API** (`POST /v1/web/answers`, fast mode, structured `json_format`).
+1. **What a favor is worth** (`value-favor`): the local value, the market **low-high range** and **real local alternatives** with a source link, drawn as a pink range bar and comparison bars. *Verified:* an airport ride in San Francisco → **$30–$140**, UberX to SFO $55, Lyft $40, black car $135.
+2. **▶︎ Show me how** on requests (`how-to`, sources limited to YouTube): a beginner tutorial shown as a thumbnail card. *Verified:* "carry a mattress" → *How to Move a Mattress* (The Home Depot); "IKEA PAX wardrobe" → *How To Assemble IKEA Pax Wardrobe* (Property by Phil).
+3. **🗺️ Kindness map** (`locate-favors`): one batched call finds a real place with coordinates for each favor. *Verified:* all 16 demo favors placed: SFO for airport rides, IKEA on Market St, Golden Gate Bakery for the cake, and more.
+- **Fallbacks:** an AI estimate clearly labelled *Estimate*; a YouTube search link; AI placement via TrustedRouter.
+
+<p align="center"><img src="docs/screenshots/07-add-favor-value.png" width="200" alt="Context.dev price range and alternatives" /> <img src="docs/screenshots/11-requests-howto.png" width="200" alt="YouTube how-to found by Context.dev" /> <img src="docs/screenshots/17-kindness-map.png" width="200" alt="Kindness map placed by Context.dev" /></p>
+
+### Runware
+**Powers:** the art.
+- **IOU cards** (`favor-card`): when a favor is confirmed, TrustedRouter writes a wordless visual scene and Runware renders it (`imageInference`, `bfl:flux@3-image-klein`, 768×768, all-pink palette) in about 6 seconds. The image is stored in Supabase Storage and appears on the favor live, with **📸 Share card to Instagram**.
+- **Friendship Wrapped cover** (`wrapped`): a 768×1152 pink illustration of the group, used on the story and its share card.
+- **Why wordless:** image models garble text, so the app draws "IOU" and the favor text itself.
+- **Fallback:** the app's own pink IOU card.
+
+<p align="center"><img src="docs/screenshots/09-favor-card.png" width="200" alt="Runware IOU card" /> <img src="docs/screenshots/19-wrapped-cover.png" width="200" alt="Runware Wrapped cover" /> <img src="docs/screenshots/25-wrapped-share.png" width="200" alt="Wrapped share card" /></p>
+
+### Boat
+**Powers:** **✨ Settle for me** and **💗 Who should I thank?**, an AI agent in a **Boat cloud VM browser**.
+- **How:** `settle-agent` creates a sandbox (`POST /sandboxes`), prompts the agent (`POST /sandboxes/{id}/prompt`), and the app polls progress (`GET …/prompts/{promptId}`, `GET …/events`). The agent returns a link, a summary, the price, the place, its address and coordinates, and the sandbox is stopped when it finishes, even on failure.
+- **Safety:** the agent is told to **never log in, order or pay**. It stops before checkout and you finish it yourself.
+- **Visible in the app:** live progress, then the place **pinned on a map** (Apple Maps on iPhone; the address is geocoded if the agent gives none).
+- **Verified live:** La Boulangerie, Hayes Valley (2325 Pine St), chocolate croissant delivery about $9; 620 Jones (620 Jones St), date-night prix fixe $62; Le Marais Bakery (498 Sanchez St), croissants about $24.
+- **Fallback:** *Return a favor* and *Paid in cash* always work.
+
+<p align="center"><img src="docs/screenshots/16-home-wow.png" width="200" alt="Who should I thank? nudge" /> <img src="docs/screenshots/14-settle-agent-running.png" width="200" alt="Boat agent running" /> <img src="docs/screenshots/15-settle-agent-result.png" width="200" alt="Boat result pinned on a map" /></p>
+
+### Supabase
+**Powers:** the whole backend.
+- **Auth:** anonymous sign-in plus a display name and emoji, so joining takes seconds.
+- **Postgres + row-level security:** members can only read and write their own groups' rows; only the receiver can confirm a favor; group create/join and confirmations run as `security definer` RPCs.
+- **Realtime:** favors, settlements, requests and members update instantly on every phone.
+- **Storage:** the public `cards` bucket holds the Runware images.
+- **Edge Functions (7):** `parse-favor`, `value-favor`, `favor-card`, `how-to`, `locate-favors`, `wrapped`, `settle-agent`. All sponsor keys live there as secrets.
+
+<p align="center"><img src="docs/screenshots/03-home.png" width="200" alt="Group home" /> <img src="docs/screenshots/12-activity.png" width="200" alt="Live activity feed" /></p>
+
+*LingCode is also a hackathon sponsor, but it's an app builder rather than an API; favr was built with Claude Code instead.*
+
 ## Screenshots
 
 Captured from the running app at iPhone 16 Pro size (393 × 852 pt), against the live Supabase backend and sponsor APIs.
@@ -198,7 +271,9 @@ The group home surfaces the friend who has done the most for you lately, with th
   <img src="docs/screenshots/16-home-wow.png" width="240" alt="Home with Wrapped, map and thank-you nudge" />
 </p>
 
-## Which sponsor does what
+## Sponsor quick reference
+
+Details, results and screenshots: [How favr uses every sponsor](#-how-favr-uses-every-sponsor).
 
 | Sponsor | Edge Function | Role |
 |---|---|---|
