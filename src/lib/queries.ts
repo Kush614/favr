@@ -89,7 +89,13 @@ export function useGroupRealtime(groupId: string) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'group_members', filter }, () =>
         qc.invalidateQueries({ queryKey: keys.members(groupId) }),
       )
-      .subscribe();
+      .subscribe((status) => {
+        // Catch anything that changed while we were connecting.
+        if (status === 'SUBSCRIBED') {
+          for (const k of ['favors', 'settlements', 'requests', 'members'] as const)
+            qc.invalidateQueries({ queryKey: keys[k](groupId) });
+        }
+      });
     return () => {
       supabase.removeChannel(ch);
     };

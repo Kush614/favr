@@ -25,7 +25,9 @@ const heard = new Promise((resolve, reject) => {
     })
     .subscribe((s) => s === 'SUBSCRIBED' && (globalThis.__sub = true));
 });
-for (let i = 0; i < 50 && !globalThis.__sub; i++) await new Promise((r) => setTimeout(r, 100));
+for (let i = 0; i < 100 && !globalThis.__sub; i++) await new Promise((r) => setTimeout(r, 100));
+// The server needs a moment after SUBSCRIBED before it routes changes to us.
+await new Promise((r) => setTimeout(r, 2000));
 
 const f = must(
   await a.sb.from('favors').insert({ group_id: g.id, doer_id: a.id, receiver_id: b.id, description: 'Drove Ben to the airport', value_favrs: 40 }).select().single(),
