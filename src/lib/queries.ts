@@ -76,7 +76,8 @@ export function useGroupRealtime(groupId: string) {
     if (!groupId) return;
     const filter = `group_id=eq.${groupId}`;
     const ch = supabase
-      .channel(`group:${groupId}`)
+      // Unique name per screen: several screens of the same group can be mounted at once.
+      .channel(`group:${groupId}:${Math.random().toString(36).slice(2, 10)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'favors', filter }, () =>
         qc.invalidateQueries({ queryKey: keys.favors(groupId) }),
       )
