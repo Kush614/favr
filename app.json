@@ -32,6 +32,12 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow favr to hear you describe a favor, so it can fill in the form."
+        }
       ]
     ],
     "experiments": {
