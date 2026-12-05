@@ -126,7 +126,7 @@ The group home shows every member's net balance (only confirmed favors count) an
   <img src="docs/screenshots/14-settle-agent-running.png" width="240" alt="Agent running" />
   <img src="docs/screenshots/15-settle-agent-result.png" width="240" alt="Agent result" />
 </p>
-<p align="center"><i>Settle up · Boat agent running · Result (live run: Dianda's Bakery, 2883 Mission St). On the iPhone the place shows on a native Apple Map with a pin; these were captured from the web build, which shows a map card instead.</i></p>
+<p align="center"><i>Settle up · Boat agent running · Result on a street map: the live agent found <b>620 Jones</b> (620 Jones St, San Francisco), a date-night prix fixe for two at $62 for an 80-favr thank-you, and pinned it. Captured from the web build on OpenStreetMap; the iPhone shows the pin on a native Apple Map.</i></p>
 
 Return the kindness without the hassle. **Settle for me** starts an agent in a **Boat** cloud VM browser. It finds a thoughtful treat near you for about the right amount, such as a pastry delivery to your friend or a dinner booking, and **stops before checkout. It never pays.** The app shows live progress, then:
 
@@ -134,7 +134,7 @@ Return the kindness without the hassle. **Settle for me** starts an agent in a *
 - the name, address and a short summary
 - **Open and finish**, so you complete it yourself
 
-Tested live: *Le Marais Bakery (Castro), 498 Sanchez St*, four chocolate almond croissants for about $24, found in about 15 seconds and pinned on the map. The VM shuts down when the run ends, even if it fails.
+Tested live: *Le Marais Bakery (Castro), 498 Sanchez St*, four chocolate almond croissants for about $24, found in about 15 seconds; and *620 Jones, 620 Jones St*, a date-night prix fixe for two at $62 (shown below), each pinned on the map. The VM shuts down when the run ends, even if it fails.
 
 ### 7. 🙋 Requests with ▶︎ how-to videos (Context.dev + YouTube)
 <p align="center">
