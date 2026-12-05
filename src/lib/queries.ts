@@ -1,7 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 import { q, supabase } from './supabase';
-import type { Group, Profile } from './types';
+import type { Favor, Group, Profile, Request, Settlement } from './types';
 
 export const keys = {
   group: (id: string) => ['group', id] as const,
@@ -33,4 +34,64 @@ export function useMembers(groupId: string) {
         .map((r) => ({ ...(r.profiles as Profile), joined_at: r.joined_at })) as MemberProfile[];
     },
   });
+}
+
+export function useFavors(groupId: string) {
+  return useQuery({
+    queryKey: keys.favors(groupId),
+    queryFn: () =>
+      q<Favor[]>(
+        supabase.from('favors').select('*').eq('group_id', groupId).order('created_at', { ascending: false }),
+        'Favors',
+      ),
+  });
+}
+
+export function useSettlements(groupId: string) {
+  return useQuery({
+    queryKey: keys.settlements(groupId),
+    queryFn: () =>
+      q<Settlement[]>(
+        supabase.from('settlements').select('*').eq('group_id', groupId).order('created_at', { ascending: false }),
+        'Settlements',
+      ),
+  });
+}
+
+export function useRequests(groupId: string) {
+  return useQuery({
+    queryKey: keys.requests(groupId),
+    queryFn: () =>
+      q<Request[]>(
+        supabase.from('requests').select('*').eq('group_id', groupId).order('created_at', { ascending: false }),
+        'Requests',
+      ),
+  });
+}
+
+/** Live updates: any change in this group's tables refetches the matching query. */
+export function useGroupRealtime(groupId: string) {
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!groupId) return;
+    const filter = `group_id=eq.${groupId}`;
+    const ch = supabase
+      .channel(`group:${groupId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'favors', filter }, () =>
+        qc.invalidateQueries({ queryKey: keys.favors(groupId) }),
+      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'settlements', filter }, () =>
+        qc.invalidateQueries({ queryKey: keys.settlements(groupId) }),
+      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'requests', filter }, () =>
+        qc.invalidateQueries({ queryKey: keys.requests(groupId) }),
+      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'group_members', filter }, () =>
+        qc.invalidateQueries({ queryKey: keys.members(groupId) }),
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(ch);
+    };
+  }, [groupId, qc]);
 }
