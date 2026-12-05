@@ -39,6 +39,20 @@ Captured from the running app at iPhone 16 Pro size (393 × 852 pt), against the
 </p>
 <p align="center"><i>Who owes whom (simplified) · Favors list · Activity feed</i></p>
 
+<p align="center">
+  <img src="docs/screenshots/16-home-wow.png" width="240" alt="Home: Wrapped, map, thank-you nudge" />
+  <img src="docs/screenshots/19-wrapped-cover.png" width="240" alt="Friendship Wrapped cover" />
+  <img src="docs/screenshots/25-wrapped-share.png" width="240" alt="Wrapped share card" />
+</p>
+<p align="center"><i>New: home with Wrapped, kindness map and "Who should I thank?" · Friendship Wrapped · Wrapped share card</i></p>
+
+<p align="center">
+  <img src="docs/screenshots/20-wrapped-1.png" width="240" alt="Wrapped: the big tally" />
+  <img src="docs/screenshots/17-kindness-map.png" width="240" alt="Kindness map" />
+  <img src="docs/screenshots/18-kindness-map-replay.png" width="240" alt="Kindness map replay" />
+</p>
+<p align="center"><i>Wrapped story slide · Kindness map · Replaying the story pin by pin</i></p>
+
 ---
 
 ## Why
