@@ -9,6 +9,9 @@ export type ParseFavorResponse = {
   receiver_id: string | null;
   description: string;
   source: 'ai' | 'fallback';
+  /** Only for photos: a value read from the picture (e.g. a receipt total). */
+  value_usd?: number | null;
+  value_reason?: string;
 };
 
 async function transcribe(b64: string, mime: string) {
@@ -41,10 +44,62 @@ function heuristic(text: string, members: Member[], me: string): Omit<ParseFavor
     : { doer_id: named.id, receiver_id: me, description };
 }
 
+/** Photo -> favor with OpenAI vision. Reads receipts, tickets, or the scene itself. */
+async function fromPhoto(b64: string, mime: string, members: Member[], userId: string): Promise<ParseFavorResponse> {
+  const me = members.find((m) => m.id === userId);
+  const res = await fetchT(
+    'https://api.openai.com/v1/chat/completions',
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env('OPENAI_API_KEY')}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: env('OPENAI_VISION_MODEL') || 'gpt-5.4-mini',
+        response_format: { type: 'json_object' },
+        messages: [
+          {
+            role: 'system',
+            content:
+              `You log favors between friends from a photo (a receipt, ticket, screenshot, or the scene itself). ` +
+              `Group members: ${JSON.stringify(members)}. The person sending the photo is ${me?.name} (id ${userId}). ` +
+              'If a member name appears (for example on a receipt), use it; otherwise assume the sender did the favor. ' +
+              'Reply with JSON only: {"doer_id": id or null, "receiver_id": id or null, "description": short past-tense ' +
+              'phrase without names, max 60 chars, "value_usd": number read from the photo (e.g. receipt total) or null, ' +
+              '"reason": one short sentence on where the value comes from}.',
+          },
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: 'What favor does this photo show?' },
+              { type: 'image_url', image_url: { url: `data:${mime};base64,${b64}` } },
+            ],
+          },
+        ],
+      }),
+    },
+    30000,
+  );
+  if (!res.ok) throw new HttpError(502, `Couldn't read the photo (${res.status})`);
+  const text: string = (await res.json()).choices?.[0]?.message?.content ?? '';
+  const data = JSON.parse(text.match(/\{[\s\S]*\}/)?.[0] ?? '{}');
+  const ids = new Set(members.map((m) => m.id));
+  const out: ParseFavorResponse = {
+    transcript: '',
+    doer_id: ids.has(data.doer_id) ? data.doer_id : null,
+    receiver_id: ids.has(data.receiver_id) ? data.receiver_id : null,
+    description: String(data.description ?? '').slice(0, 200),
+    source: 'ai',
+    value_usd: Number(data.value_usd) > 0 ? Number(data.value_usd) : null,
+    value_reason: String(data.reason ?? '').slice(0, 200),
+  };
+  if (out.doer_id && out.doer_id === out.receiver_id) out.receiver_id = null;
+  if (!out.description) throw new HttpError(422, "Couldn't find a favor in that photo");
+  return out;
+}
+
 Deno.serve(
   handler(async (req) => {
     const { sb, userId } = await caller(req);
-    const { group_id, text, audio_base64, mime } = await req.json();
+    const { group_id, text, audio_base64, mime, image_base64, image_mime } = await req.json();
     if (!group_id) throw new HttpError(400, 'group_id required');
 
     const { data: rows, error } = await sb
@@ -55,6 +110,8 @@ Deno.serve(
     if (!rows?.some((r) => r.user_id === userId)) throw new HttpError(403, 'Not a member of this group');
     // deno-lint-ignore no-explicit-any
     const members: Member[] = rows.map((r: any) => ({ id: r.user_id, name: r.profiles?.display_name ?? '' }));
+
+    if (image_base64) return json(await fromPhoto(image_base64, image_mime ?? 'image/jpeg', members, userId));
 
     const transcript = audio_base64 ? await transcribe(audio_base64, mime ?? 'audio/m4a') : String(text ?? '').trim();
     if (!transcript) throw new HttpError(400, 'Say or type what happened');

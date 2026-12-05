@@ -9,12 +9,14 @@ export type ParseFavorResponse = {
   receiver_id: string | null;
   description: string;
   source: 'ai' | 'fallback';
+  value_usd?: number | null;
+  value_reason?: string;
 };
 export type ValueFavorResponse = {
   value_favrs: number | null;
   reason: string;
   source_url: string | null;
-  source: 'context' | 'estimate' | 'none';
+  source: 'context' | 'estimate' | 'photo' | 'none';
 };
 export type FavorCardResponse = { url: string | null; source: 'runware' | 'cached' | 'fallback' };
 export type SettleAgentResponse =
@@ -37,7 +39,14 @@ async function invoke<T>(name: string, body: Record<string, unknown>, ms: number
   return data as T;
 }
 
-export const parseFavor = (body: { group_id: string; text?: string; audio_base64?: string; mime?: string }) =>
+export const parseFavor = (body: {
+  group_id: string;
+  text?: string;
+  audio_base64?: string;
+  mime?: string;
+  image_base64?: string;
+  image_mime?: string;
+}) =>
   invoke<ParseFavorResponse>('parse-favor', body, 45000);
 
 export const valueFavor = (description: string, city: string) =>

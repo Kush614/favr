@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { MicButton } from '@/components/mic-button';
+import { PhotoButton } from '@/components/photo-button';
 import { Body, Button, Card, Chip, ErrorState, FormError, Input, Label, Loading, Screen } from '@/components/ui';
 import { getCity, makeFavorCard, parseFavor, setCity as saveCity, valueFavor, type ValueFavorResponse } from '@/lib/ai';
 import { keys, useMembers } from '@/lib/queries';
@@ -75,7 +76,7 @@ export default function AddFavor() {
     setSourceUrl(s.source_url);
   }
 
-  async function fill(input: { text?: string; audio_base64?: string; mime?: string }) {
+  async function fill(input: { text?: string; audio_base64?: string; mime?: string; image_base64?: string; image_mime?: string }) {
     setParsing(true);
     setAiNote(null);
     setError(null);
@@ -87,7 +88,19 @@ export default function AddFavor() {
       if (r.description) setDescription(r.description);
       if (r.source === 'fallback') setAiNote('Filled in the simple way. Check who did what.');
       Haptics.selectionAsync();
-      suggestValue(r.description || r.transcript);
+      if (r.value_usd && r.value_usd > 0) {
+        // A value read straight off the photo (e.g. a receipt total) beats a web lookup.
+        const s: ValueFavorResponse = {
+          value_favrs: Math.max(1, Math.round(r.value_usd)),
+          reason: r.value_reason || 'Read from your photo',
+          source_url: null,
+          source: 'photo',
+        };
+        setSuggestion(s);
+        if (!valueTouched.current) applySuggestion(s);
+      } else {
+        suggestValue(r.description || r.transcript);
+      }
     } catch (e) {
       setAiNote(e instanceof Error ? e.message : 'Could not understand that. Type it instead.');
     } finally {
@@ -156,8 +169,9 @@ export default function AddFavor() {
       <Card style={{ gap: 12 }}>
         <View style={styles.talkRow}>
           <MicButton busy={parsing} onAudio={(b64, mime) => fill({ audio_base64: b64, mime })} onError={setAiNote} />
-          <Body style={{ flex: 1 }}>
-            {parsing ? 'Working it out…' : 'Tap and say it, like "I drove Sam to the airport".'}
+          <PhotoButton busy={parsing} onPhoto={(b64, mime) => fill({ image_base64: b64, image_mime: mime })} onError={setAiNote} />
+          <Body style={{ flex: 1, fontSize: 15 }}>
+            {parsing ? 'Working it out…' : 'Say it, or snap a photo or receipt.'}
           </Body>
         </View>
         {heard && <Text style={styles.heard}>Heard: "{heard}"</Text>}
@@ -241,7 +255,7 @@ export default function AddFavor() {
         {suggestion?.value_favrs && (
           <View style={styles.suggestion}>
             <Text style={styles.suggestTitle}>
-              {suggestion.source === 'estimate' ? 'Estimated' : 'Suggested'}: {suggestion.value_favrs} favrs
+              {suggestion.source === 'estimate' ? 'Estimated' : suggestion.source === 'photo' ? 'From your photo' : 'Suggested'}: {suggestion.value_favrs} favrs
             </Text>
             {!!suggestion.reason && <Text style={type.small}>{suggestion.reason}</Text>}
             {suggestion.source_url && (

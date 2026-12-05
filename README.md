@@ -6,7 +6,7 @@ Built for the Draki Pink Hackathon as a native iPhone app (Expo + React Native +
 
 ## What it does
 
-- **Log a favor by talking.** Tap the mic and say *"I drove Sam to the airport"*. Favr fills in who did it, for whom, and what happened.
+- **Log a favor by talking or with a photo.** Tap the mic and say *"I drove Sam to the airport"*, or snap a photo of a receipt or the moment. Favr fills in who did it, for whom, and what happened. From a receipt it also reads the amount.
 - **Know what it's worth.** Favr looks up local prices (a rideshare to SFO, a night of pet-sitting) and suggests a value in **favrs** (1 favr ≈ $1), with the reason and a source link. You can always edit it.
 - **Both sides agree.** A favor is *pending* until the person who received it confirms it. Confirming plays pink confetti with a success haptic, and Favr draws an illustrated pink IOU card you can share.
 - **See who owes whom.** Every member's net balance, plus the simplest set of paybacks: the group needs the fewest transfers to get **even**.
@@ -18,7 +18,7 @@ Built for the Draki Pink Hackathon as a native iPhone app (Expo + React Native +
 
 | Sponsor | Where | What it does |
 |---|---|---|
-| **OpenAI** | `parse-favor` | `gpt-4o-mini-transcribe` turns the voice recording into text. |
+| **OpenAI** | `parse-favor` | `gpt-4o-mini-transcribe` turns the voice recording into text. Photos go to `gpt-5.4-mini` vision, which reads the favor (and a receipt total, if there is one) straight from the picture. |
 | **NYTE TrustedRouter** | `parse-favor`, `value-favor`, `favor-card` | All text LLM calls (`deepseek/deepseek-flash`) go through TrustedRouter's OpenAI-compatible endpoint, so prompts about people's friendships aren't logged. `LLM_PROVIDER=openai` switches to OpenAI directly, and each route falls back to the other. |
 | **Context.dev** | `value-favor` | The Answers API researches what the favor would cost to buy in the user's city and returns `{value_usd, reason, source_url}`. Fallback: an LLM estimate, labelled *Estimate* in the app. |
 | **Runware** | `favor-card` | On confirmation, draws a wordless pink illustration of the favor (`bfl:flux@3-image-klein`), stored in Supabase Storage and saved on the favor. Fallback: the app's locally rendered pink IOU card. |
@@ -84,6 +84,8 @@ Everything in the build plan is working against the live project:
 - Core (steps 1–7): verified with `npm run e2e` and the seeded group.
 - OpenAI, TrustedRouter, Context.dev, Runware: verified live with `npm run e2e:ai`. Voice: "I drove Sam to the airport" → doer, receiver, "Drove to the airport", suggested 45 favrs with a source.
 - Boat: verified live. A run found a pastry delivery near San Francisco for about $17 in 15 seconds and returned a DoorDash link. Nothing is ordered or paid.
+
+Multimodal: voice in (OpenAI transcription), photo in (OpenAI vision), images out (Runware IOU cards), and a browser-using agent (Boat).
 
 Known limits:
 
