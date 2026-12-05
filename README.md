@@ -49,9 +49,9 @@ Captured from the running app at iPhone 16 Pro size (393 × 852 pt), against the
 <p align="center">
   <img src="docs/screenshots/20-wrapped-1.png" width="240" alt="Wrapped: the big tally" />
   <img src="docs/screenshots/17-kindness-map.png" width="240" alt="Kindness map" />
-  <img src="docs/screenshots/18-kindness-map-replay.png" width="240" alt="Kindness map replay" />
+  <img src="docs/screenshots/26-kindness-map-city.png" width="240" alt="Kindness map, city zoom" />
 </p>
-<p align="center"><i>Wrapped story slide · Kindness map · Replaying the story pin by pin</i></p>
+<p align="center"><i>Wrapped story slide · Kindness map of every favor Context.dev placed · Zoomed into the city</i></p>
 
 ---
 
@@ -174,10 +174,11 @@ Every favor pinned where it happened. On first open, **one batched Context.dev c
 - **Where kindness happens most** ranks the top places.
 
 <p align="center">
-  <img src="docs/screenshots/17-kindness-map.png" width="240" alt="Kindness map" />
-  <img src="docs/screenshots/18-kindness-map-replay.png" width="240" alt="Replaying the story" />
+  <img src="docs/screenshots/17-kindness-map.png" width="240" alt="Kindness map: every favor Context.dev placed" />
+  <img src="docs/screenshots/18-kindness-map-replay.png" width="240" alt="Tapping a place: Drove Priya to SFO" />
+  <img src="docs/screenshots/26-kindness-map-city.png" width="240" alt="Filtered to home help, zoomed into the city" />
 </p>
-<p align="center"><i>Captured from the web build, which plots the pins on a pink preview; the iPhone shows a live Apple Map with coloured pins.</i></p>
+<p align="center"><i>All 16 favors where Context.dev placed them (SFO rides in the south, the rest across the city) · Tapping SFO, the top place · Filtered to home help, zoomed into the city. Captured from the web build on OpenStreetMap; the iPhone shows the same pins on a live Apple Map.</i></p>
 
 ### 12. 💗 "Who should I thank?" (Boat)
 The group home surfaces the friend who has done the most for you lately, with their most recent favor, and a one-tap **✨ Find a thank-you** that jumps to Settle up and starts the Boat agent for them straight away.

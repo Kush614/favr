@@ -115,9 +115,9 @@ export default function KindnessMapScreen() {
           {missing > 0 && !locating && <Button label="📍 Place more" variant="secondary" onPress={locate} />}
         </View>
         <View style={styles.legend}>
-          <Chip label={`All ${all.length}`} active={!filter} onPress={() => setFilter(null)} />
+          <Chip label={`All ${all.length}`} active={!filter} onPress={() => { setFilter(null); setSelected(null); }} />
           {[...KINDS, OTHER].filter((k) => counts.get(k.key)).map((k) => (
-            <Chip key={k.key} label={`${k.emoji} ${k.label} ${counts.get(k.key)}`} active={filter === k.key} onPress={() => setFilter(filter === k.key ? null : k.key)} />
+            <Chip key={k.key} label={`${k.emoji} ${k.label} ${counts.get(k.key)}`} active={filter === k.key} onPress={() => { setFilter(filter === k.key ? null : k.key); setSelected(null); }} />
           ))}
         </View>
         {topPlaces.length > 0 && (
