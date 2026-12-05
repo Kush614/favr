@@ -51,7 +51,8 @@
           "cameraPermission": "Allow favr to use the camera so you can snap a favor or a receipt.",
           "photosPermission": "Allow favr to read a photo of a favor or a receipt."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

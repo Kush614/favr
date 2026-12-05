@@ -9,6 +9,7 @@ import { personEmoji, personName } from '@/components/favor-card';
 import { Button, ErrorState, FormError, Loading, Screen } from '@/components/ui';
 import { makeFavorCard } from '@/lib/ai';
 import { favrs, respondFavor, timeAgo } from '@/lib/favors';
+import { shareCardImage } from '@/lib/share-card';
 import { keys, useMembers } from '@/lib/queries';
 import { useSession } from '@/lib/session';
 import { q, supabase } from '@/lib/supabase';
@@ -25,6 +26,7 @@ export default function FavorDetail() {
   const [error, setError] = useState<string | null>(null);
   const [celebrate, setCelebrate] = useState(0);
   const [drawing, setDrawing] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   // Reads from the group's favor list so realtime updates land here too.
   const favor = useQuery({
@@ -80,6 +82,19 @@ export default function FavorDetail() {
     }
   }
 
+  async function shareToInstagram() {
+    if (!f.card_image_url) return;
+    setSharing(true);
+    setError(null);
+    try {
+      await shareCardImage(f.card_image_url, f.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not share the card.');
+    } finally {
+      setSharing(false);
+    }
+  }
+
   const share = () =>
     Share.share({
       message: `IOU on favr: ${doer} → ${receiver}: "${f.description}" (${favrs(f.value_favrs)}). ${f.status === 'confirmed' ? 'Confirmed ✓' : 'Pending'}${f.card_image_url ? `\n${f.card_image_url}` : ''}`,
@@ -96,6 +111,12 @@ export default function FavorDetail() {
               <FormError message={error} />
               <Button label={`Confirm ${favrs(f.value_favrs)}`} onPress={() => respond(true)} loading={busy} />
               <Button label="That's not right" variant="secondary" onPress={() => respond(false)} disabled={busy} />
+            </View>
+          ) : f.card_image_url ? (
+            <View style={{ gap: 10 }}>
+              <FormError message={error} />
+              <Button label="📸 Share card to Instagram" onPress={shareToInstagram} loading={sharing} />
+              <Button label="Share as text" variant="secondary" onPress={share} />
             </View>
           ) : (
             <Button label="Share IOU" onPress={share} />
