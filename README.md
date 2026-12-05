@@ -21,6 +21,26 @@
 
 ---
 
+## Screenshots
+
+Captured from the running app at iPhone 16 Pro size (393 × 852 pt), against the live Supabase backend and sponsor APIs.
+
+<p align="center">
+  <img src="docs/screenshots/01-welcome.png" width="240" alt="Welcome" />
+  <img src="docs/screenshots/02-join.png" width="240" alt="Join with a code" />
+  <img src="docs/screenshots/03-home.png" width="240" alt="Group home" />
+</p>
+<p align="center"><i>Welcome · Join with a code · Group home with balances</i></p>
+
+<p align="center">
+  <img src="docs/screenshots/04-home-balances.png" width="240" alt="Who owes whom" />
+  <img src="docs/screenshots/05-home-favors.png" width="240" alt="Favors list" />
+  <img src="docs/screenshots/12-activity.png" width="240" alt="Activity feed" />
+</p>
+<p align="center"><i>Who owes whom (simplified) · Favors list · Activity feed</i></p>
+
+---
+
 ## Why
 
 Friendships run on small kindnesses: the 5 am airport ride, the weekend of dog-sitting, the couch carried up four floors. They matter, and they're easy to forget. Favr keeps a warm, shared memory of who showed up for whom, so you can show up for them back. It isn't about owing money. It's about not letting kindness go unnoticed.
@@ -28,6 +48,10 @@ Friendships run on small kindnesses: the 5 am airport ride, the weekend of dog-s
 ## Features
 
 ### 1. Capture a favor three ways: voice, camera or gallery
+<p align="center">
+  <img src="docs/screenshots/06-add-favor-ai.png" width="240" alt="Add favor with AI fill-in" />
+</p>
+
 On **Add a favor**, three round buttons sit at the top: **🎙️ Say it**, **📷 Camera** and **🖼️ Gallery**.
 
 - **Voice:** say *"I drove Sam to the airport"*. OpenAI `gpt-4o-mini-transcribe` turns it into text, and the extraction step fills in **who did it**, **for whom** and **what happened**, matched against the group's members.
@@ -43,6 +67,8 @@ Tested live:
 | 🧾 Restaurant receipt marked *"Paid: VISA (Priya)"* | Priya → Kush · "Paid for a restaurant meal" · read value **86.90** |
 
 ### 2. 🔒 A privacy receipt for every AI call (NYTE TrustedRouter)
+<p align="center"><i>See the privacy receipt under the form in the screenshot above.</i></p>
+
 Prompts about friendships are personal. Every text AI call goes through **NYTE TrustedRouter**'s OpenAI-compatible endpoint, and the app shows TrustedRouter's own report right under the form:
 
 > 🔒 **Read privately via NYTE TrustedRouter**
@@ -51,6 +77,10 @@ Prompts about friendships are personal. Every text AI call goes through **NYTE T
 The flag and the cost come straight from TrustedRouter's usage data (`contains_prompt_or_completion: false`). They aren't hard-coded.
 
 ### 3. 📊 What a favor is worth, researched live (Context.dev)
+<p align="center">
+  <img src="docs/screenshots/07-add-favor-value.png" width="240" alt="Context.dev price range and comparisons" />
+</p>
+
 Favr asks the **Context.dev Answers API** what the favor would cost to buy in your city. The app shows:
 
 - **"Suggested: 50 favrs"** (1 favr ≈ $1), with the reason and a **source link**.
@@ -60,6 +90,11 @@ Favr asks the **Context.dev Answers API** what the favor would cost to buy in yo
 Tested live for *"Drove to the airport"* in San Francisco: range **$30–$140**, with UberX to SFO **$55**, Lyft Standard **$40** and a black-car sedan **$135**. You can always edit the value. If Context.dev can't answer, an AI estimate is used instead, clearly labelled *Estimate*.
 
 ### 4. Confirm together, with confetti and an IOU card (Runware)
+<p align="center">
+  <img src="docs/screenshots/09-favor-card.png" width="240" alt="Favor with Runware IOU card" />
+  <img src="docs/screenshots/10-favor-card-share.png" width="240" alt="Share card to Instagram" />
+</p>
+
 A favor stays **pending** until the person who received it confirms it. Then:
 
 - **Pink confetti** and a success haptic.
@@ -72,6 +107,13 @@ The images are wordless on purpose: image models garble text, so the app draws "
 The group home shows every member's net balance (only confirmed favors count) and a **"who owes whom"** list, reduced to the fewest exchanges. For the seeded group: Maya → Priya 100, Leo → Priya 50, Leo → Sam 25.
 
 ### 6. ✨ Settle for me, with an AI agent and a map (Boat)
+<p align="center">
+  <img src="docs/screenshots/13-settle.png" width="240" alt="Settle up" />
+  <img src="docs/screenshots/14-settle-agent-running.png" width="240" alt="Agent running" />
+  <img src="docs/screenshots/15-settle-agent-result.png" width="240" alt="Agent result" />
+</p>
+<p align="center"><i>Settle up · Boat agent running · Result (live run: Dianda's Bakery, 2883 Mission St). On the iPhone the place shows on a native Apple Map with a pin; these were captured from the web build, which shows a map card instead.</i></p>
+
 Return the kindness without the hassle. **Settle for me** starts an agent in a **Boat** cloud VM browser. It finds a thoughtful treat near you for about the right amount, such as a pastry delivery to your friend or a dinner booking, and **stops before checkout. It never pays.** The app shows live progress, then:
 
 - 📍 the place on an **Apple Map**, with a pin
@@ -81,9 +123,13 @@ Return the kindness without the hassle. **Settle for me** starts an agent in a *
 Tested live: *Le Marais Bakery (Castro), 498 Sanchez St*, four chocolate almond croissants for about $24, found in about 15 seconds and pinned on the map. The VM shuts down when the run ends, even if it fails.
 
 ### 7. 🙋 Requests with ▶︎ how-to videos (Context.dev + YouTube)
-Ask the group for help. The member with the most to give back gets the spotlight and an **"I'll do it"** button. **▶︎ Show me how** has Context.dev find a beginner YouTube tutorial for the task, shown as a thumbnail card that opens YouTube.
+<p align="center">
+  <img src="docs/screenshots/11-requests-howto.png" width="240" alt="Requests with a YouTube how-to card" />
+</p>
 
-Tested live: *"Assemble an IKEA PAX wardrobe"* found *"How To Assemble IKEA Pax Wardrobe. Step by Step!"* by Property by Phil (checked through YouTube oEmbed).
+Ask the group for help. The member with the most to give back gets the spotlight and an **"I'll do it"** button. **▶︎ Show me how** has Context.dev find a beginner YouTube tutorial for the task, shown as a thumbnail card that opens YouTube. If Context.dev can't pin down a single video, the card opens a YouTube search for the task instead.
+
+Tested live: *"Need a hand carrying a mattress"* found *"How to Move a Mattress"* (The Home Depot), shown above, and *"Assemble an IKEA PAX wardrobe"* found *"How To Assemble IKEA Pax Wardrobe. Step by Step!"* by Property by Phil (checked through YouTube oEmbed).
 
 ### 8. Live for everyone, plus an activity feed
 Two phones in the same group see favors, confirmations, requests and settlements appear instantly through Supabase Realtime. **Activity** is a single feed of joins, favors, asks and thank-yous.
