@@ -7,7 +7,7 @@ import {
 } from 'expo-audio';
 import { File } from 'expo-file-system';
 import * as Haptics from 'expo-haptics';
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors, radius } from '@/lib/theme';
 
@@ -31,6 +31,18 @@ export function MicButton({
         await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         if (!recorder.uri) throw new Error('No recording was saved.');
+        if (Platform.OS === 'web') {
+          // Web records to a blob: URL (webm); read it with FileReader.
+          const blob = await (await fetch(recorder.uri)).blob();
+          const dataUrl: string = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = () => res(String(r.result));
+            r.onerror = () => rej(new Error('Could not read the recording.'));
+            r.readAsDataURL(blob);
+          });
+          onAudio(dataUrl.slice(dataUrl.indexOf(',') + 1), blob.type || 'audio/webm');
+          return;
+        }
         const base64 = await new File(recorder.uri).base64();
         onAudio(base64, 'audio/m4a');
         return;

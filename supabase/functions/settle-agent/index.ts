@@ -113,6 +113,19 @@ Deno.serve(
           } catch { /* keep the raw text as the summary */ }
         }
         boat(`/sandboxes/${sandbox}/stop`, { method: 'POST' }).catch(() => {});
+        // The agent sometimes gives an address without coordinates: look it up (OpenStreetMap Nominatim).
+        if ((out.lat == null || out.lng == null || (!out.lat && !out.lng)) && typeof out.address === 'string' && out.address) {
+          try {
+            const q = encodeURIComponent(`${out.place ? `${out.place}, ` : ''}${out.address}`);
+            const g = await fetchT(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`, { headers: { 'User-Agent': 'favr-app/1.0' } }, 6000);
+            let hit = g.ok ? (await g.json())[0] : null;
+            if (!hit) {
+              const g2 = await fetchT(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(out.address)}`, { headers: { 'User-Agent': 'favr-app/1.0' } }, 6000);
+              hit = g2.ok ? (await g2.json())[0] : null;
+            }
+            if (hit) { out.lat = Number(hit.lat); out.lng = Number(hit.lon); }
+          } catch { /* no map, still fine */ }
+        }
         return json({ state: 'done', sandbox_id: sandbox, ...out } as SettleAgentResponse);
       }
       if (status === 'failed' || status === 'interrupted') {
