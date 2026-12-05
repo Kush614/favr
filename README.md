@@ -23,6 +23,8 @@
 
 ## 🎬 Demo
 
+https://github.com/user-attachments/assets/b828a1ca-0ad9-4b0b-a9f9-1cef7396135e
+
 <p align="center">
   <a href="https://github.com/user-attachments/assets/b828a1ca-0ad9-4b0b-a9f9-1cef7396135e"><img src="docs/demo/poster.jpg" width="720" alt="Watch the 3-minute favr demo" /></a>
 </p>
