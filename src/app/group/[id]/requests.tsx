@@ -1,11 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { personEmoji, personName } from '@/components/favor-card';
 import { Button, Card, Empty, ErrorState, FormError, Input, Loading, Screen } from '@/components/ui';
+import { howTo, type HowToResponse } from '@/lib/ai';
 import { netBalances } from '@/lib/balances';
 import { timeAgo } from '@/lib/favors';
 import { keys, useFavors, useGroupRealtime, useMembers, useRequests, useSettlements } from '@/lib/queries';
@@ -27,6 +29,42 @@ export default function Requests() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // YouTube how-to per request, found by Context.dev.
+  const [videos, setVideos] = useState<Record<string, HowToResponse | 'loading' | 'none'>>({});
+
+  async function showHowTo(r: Request) {
+    setVideos((v) => ({ ...v, [r.id]: 'loading' }));
+    try {
+      const res = await howTo(r.text);
+      setVideos((v) => ({ ...v, [r.id]: res.url ? res : 'none' }));
+    } catch {
+      setVideos((v) => ({ ...v, [r.id]: 'none' }));
+    }
+  }
+
+  function renderVideo(r: Request) {
+    const v = videos[r.id];
+    if (!v)
+      return <Button label="▶︎ Show me how" variant="secondary" small onPress={() => showHowTo(r)} />;
+    if (v === 'loading')
+      return (
+        <View style={styles.vidLoading}>
+          <ActivityIndicator color={colors.ink} />
+          <Text style={type.small}>Context.dev is finding a tutorial…</Text>
+        </View>
+      );
+    if (v === 'none') return <Text style={type.small}>No tutorial found for this one.</Text>;
+    return (
+      <Pressable onPress={() => v.url && Linking.openURL(v.url)} style={({ pressed }) => [styles.vid, pressed && { opacity: 0.85 }]}>
+        {v.thumbnail && <Image source={{ uri: v.thumbnail }} style={styles.thumb} contentFit="cover" transition={200} />}
+        <View style={styles.play}><Text style={styles.playIcon}>▶</Text></View>
+        <View style={styles.vidMeta}>
+          <Text style={[type.small, { fontWeight: '800' }]} numberOfLines={2}>{v.title || 'How-to video'}</Text>
+          <Text style={type.small} numberOfLines={1}>{v.channel ? `${v.channel} · ` : ''}YouTube · found by Context.dev</Text>
+        </View>
+      </Pressable>
+    );
+  }
 
   // The member who owes the most gets the spotlight on open asks.
   const topDebtor = useMemo(() => {
@@ -103,6 +141,7 @@ export default function Requests() {
               {personEmoji(members.data, r.requester_id)} {name(r.requester_id)} · {timeAgo(r.created_at)}
             </Text>
             <Text style={type.body}>{r.text}</Text>
+            {renderVideo(r)}
             {r.requester_id !== me && (
               <Button label="I'll do it" small variant={spotlight ? 'primary' : 'secondary'} loading={busy === r.id} onPress={() => claim(r)} />
             )}
@@ -119,6 +158,7 @@ export default function Requests() {
             <Text style={styles.who}>
               {personEmoji(members.data, r.claimed_by ?? '')} {name(r.claimed_by ?? '')} {r.claimed_by === me ? 'are' : 'is'} doing this for {name(r.requester_id)}
             </Text>
+            {renderVideo(r)}
             {involved && <Button label="Mark done" small variant="secondary" loading={busy === r.id} onPress={() => done(r)} />}
           </Card>
         );
@@ -152,5 +192,11 @@ const styles = StyleSheet.create({
   section: { ...type.body, fontWeight: '800', fontSize: 20 },
   who: { ...type.small, fontWeight: '600' },
   spotlight: { backgroundColor: colors.accent },
+  vid: { borderRadius: 20, overflow: 'hidden', backgroundColor: colors.soft },
+  thumb: { width: '100%', aspectRatio: 16 / 9 },
+  play: { position: 'absolute', top: 12, left: 12, width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  playIcon: { color: colors.card, fontSize: 18, marginLeft: 3 },
+  vidMeta: { padding: 12, gap: 2 },
+  vidLoading: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.soft, borderRadius: 20, padding: 12 },
   highlight: { borderWidth: 3, borderColor: colors.accent, borderRadius: radius.card },
 });

@@ -11,7 +11,7 @@ Built for the Draki Pink Hackathon as a native iPhone app (Expo + React Native +
 - **Both sides agree.** A favor is *pending* until the person who received it confirms it. Confirming plays pink confetti with a success haptic, and Favr draws an illustrated pink IOU card you can post straight to Instagram Stories (or anywhere in the share sheet).
 - **See who owes whom.** Every member's net balance, plus the simplest set of paybacks: the group needs the fewest transfers to get **even**.
 - **Settle up.** Return a favor, record cash, or tap **✨ Settle for me**: an AI agent in a cloud browser finds a treat to send your friend (a pastry delivery or a dinner booking near you) for about what you owe. It stops before checkout and never pays. You finish it yourself.
-- **Requests.** Ask the group for help. The member who owes the most gets the spotlight and an **"I'll do it"** button.
+- **Requests.** Ask the group for help. The member who owes the most gets the spotlight and an **"I'll do it"** button. **▶︎ Show me how** has Context.dev find a YouTube tutorial for the task, shown with its thumbnail.
 - **Live.** Two phones in the same group see favors, confirmations and payments appear instantly.
 
 ## Which sponsor does what
@@ -20,7 +20,7 @@ Built for the Draki Pink Hackathon as a native iPhone app (Expo + React Native +
 |---|---|---|
 | **OpenAI** | `parse-favor` | `gpt-4o-mini-transcribe` turns the voice recording into text. Photos go to `gpt-5.4-mini` vision, which reads the favor (and a receipt total, if there is one) straight from the picture. |
 | **NYTE TrustedRouter** | `parse-favor`, `value-favor`, `favor-card` | All text LLM calls (`deepseek/deepseek-flash`) go through TrustedRouter's OpenAI-compatible endpoint, so prompts about people's friendships aren't logged. `LLM_PROVIDER=openai` switches to OpenAI directly, and each route falls back to the other. |
-| **Context.dev** | `value-favor` | The Answers API researches what the favor would cost to buy in the user's city and returns `{value_usd, reason, source_url}`. Fallback: an LLM estimate, labelled *Estimate* in the app. |
+| **Context.dev** | `value-favor`, `how-to` | The Answers API researches what the favor would cost to buy in the user's city and returns `{value_usd, reason, source_url}`. Fallback: an LLM estimate, labelled *Estimate* in the app. It also returns the market low/high and local alternatives (drawn as a range bar), and `how-to` finds a YouTube tutorial for a request. |
 | **Runware** | `favor-card` | On confirmation, draws a wordless pink illustration of the favor (`bfl:flux@3-image-klein`), stored in Supabase Storage and saved on the favor. Fallback: the app's locally rendered pink IOU card. |
 | **Boat** | `settle-agent` | "Settle for me" starts an agent in a Boat VM that finds a way to repay roughly the owed amount, stops before any payment or confirm step, and returns a link and a summary. The app polls for progress. The VM is stopped as soon as the run ends or fails. |
 | **Supabase** | everything | Anonymous auth, Postgres with row-level security, Realtime, Storage and Edge Functions. |

@@ -78,3 +78,6 @@ export async function getCity() {
 export async function setCity(city: string) {
   await AsyncStorage.setItem(CITY_KEY, city.trim() || DEFAULT_CITY);
 }
+
+export type HowToResponse = { video_id: string | null; url: string | null; title: string; channel: string; thumbnail: string | null };
+export const howTo = (text: string) => invoke<HowToResponse>('how-to', { text }, 40000);
