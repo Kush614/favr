@@ -157,7 +157,7 @@ export default function FavorDetail() {
 }
 
 const styles = StyleSheet.create({
-  cardImage: { width: '100%', aspectRatio: 3 / 4, borderRadius: radius.card, backgroundColor: colors.soft },
+  cardImage: { width: '100%', aspectRatio: 1, borderRadius: radius.card, backgroundColor: colors.soft },
   iou: {
     backgroundColor: colors.card,
     borderRadius: radius.card,

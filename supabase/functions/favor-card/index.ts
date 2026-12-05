@@ -1,7 +1,7 @@
 // favor-card: when a favor is confirmed, Runware draws a pink illustrated IOU card. The image is
 // stored in Supabase Storage (bucket "cards") and its URL saved on the favor.
 // Fallback: return { url: null } and the app shows its locally rendered pink card.
-import { admin, caller, env, fetchT, handler, HttpError, json } from '../_shared/util.ts';
+import { admin, caller, env, fetchT, handler, HttpError, json, llmJson } from '../_shared/util.ts';
 
 export type FavorCardResponse = { url: string | null; source: 'runware' | 'cached' | 'fallback' };
 
@@ -15,6 +15,25 @@ Deno.serve(
     if (favor.status !== 'confirmed') throw new HttpError(400, 'Cards are made once a favor is confirmed');
     if (favor.card_image_url) return json({ url: favor.card_image_url, source: 'cached' } satisfies FavorCardResponse);
 
+    // Image models copy any words they see onto the picture, so describe the favor as a wordless scene.
+    // The app draws "IOU" and the favor text itself.
+    let scene = 'two friends happily helping each other';
+    try {
+      const { data } = await llmJson<{ scene: string }>([
+        {
+          role: 'system',
+          content:
+            'Turn a favor between friends into a short visual scene for an illustrator (max 30 words). Describe ' +
+            'only what is seen: people, animals, objects, setting. No names, no quotes, no text or signs. ' +
+            'Reply with JSON only: {"scene": "..."}.',
+        },
+        { role: 'user', content: favor.description },
+      ], 12000);
+      if (data.scene) scene = String(data.scene).slice(0, 300);
+    } catch (e) {
+      console.error('scene fell back', e);
+    }
+
     try {
       const res = await fetchT(
         'https://api.runware.ai/v1',
@@ -27,11 +46,11 @@ Deno.serve(
               taskUUID: crypto.randomUUID(),
               model: env('RUNWARE_MODEL') || 'bfl:flux@3-image-klein',
               positivePrompt:
-                `Cute flat vector illustration for a friendship IOU card showing this favor: ${favor.description}. ` +
-                'Big rounded "IOU" banner at the top. Entirely pink palette: hot pink, bubblegum pink, pale pink ' +
-                'and deep plum outlines, pink background. Warm, playful, simple shapes, no other text, no green or blue.',
+                'Wordless flat vector illustration, absolutely no text, no letters, no words, no numbers, no signs. ' +
+                `Scene: ${scene.replace(/["\n]/g, ' ')}. Entirely pink palette: hot pink, bubblegum pink, pale pink ` +
+                'and deep plum outlines on a soft pink background. Cute, warm, playful, simple rounded shapes, no green or blue.',
               width: 768,
-              height: 1024,
+              height: 768,
               outputFormat: 'JPG',
             },
           ]),
