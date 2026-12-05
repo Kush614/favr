@@ -1,11 +1,14 @@
 import * as Haptics from 'expo-haptics';
 
+import { makeFavorCard } from './ai';
 import { q, supabase } from './supabase';
 import type { Favor } from './types';
 
 export async function respondFavor(favorId: string, accept: boolean) {
   const f = await q<Favor>(supabase.rpc('respond_favor', { favor_id: favorId, accept }), accept ? 'Confirm' : 'Decline');
   Haptics.notificationAsync(accept ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning);
+  // Draw the IOU card in the background; realtime brings the URL back. The app has a local card meanwhile.
+  if (accept) makeFavorCard(f.id).catch(() => {});
   return f;
 }
 

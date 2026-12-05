@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Share, StyleSheet, Text, View } from 'react-native';
@@ -6,6 +7,7 @@ import { Linking, Share, StyleSheet, Text, View } from 'react-native';
 import { Confetti } from '@/components/confetti';
 import { personEmoji, personName } from '@/components/favor-card';
 import { Button, ErrorState, FormError, Loading, Screen } from '@/components/ui';
+import { makeFavorCard } from '@/lib/ai';
 import { favrs, respondFavor, timeAgo } from '@/lib/favors';
 import { keys, useMembers } from '@/lib/queries';
 import { useSession } from '@/lib/session';
@@ -22,6 +24,7 @@ export default function FavorDetail() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [celebrate, setCelebrate] = useState(0);
+  const [drawing, setDrawing] = useState(false);
 
   // Reads from the group's favor list so realtime updates land here too.
   const favor = useQuery({
@@ -52,12 +55,28 @@ export default function FavorDetail() {
     setError(null);
     try {
       await respondFavor(f.id, accept);
-      if (accept) setCelebrate((c) => c + 1);
+      if (accept) {
+        setCelebrate((c) => c + 1);
+        setDrawing(true);
+        setTimeout(() => setDrawing(false), 20000);
+      }
       qc.invalidateQueries({ queryKey: keys.favors(id) });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not update.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function drawCard() {
+    setDrawing(true);
+    try {
+      await makeFavorCard(f.id);
+      qc.invalidateQueries({ queryKey: keys.favors(id) });
+    } catch {
+      // The local card stays; nothing else to do.
+    } finally {
+      setDrawing(false);
     }
   }
 
@@ -82,6 +101,10 @@ export default function FavorDetail() {
             <Button label="Share IOU" onPress={share} />
           )
         }>
+        {f.card_image_url ? (
+          <Image source={{ uri: f.card_image_url }} style={styles.cardImage} contentFit="cover" transition={300} accessibilityLabel="Illustrated IOU card" />
+        ) : null}
+
         <View style={styles.iou}>
           <Text style={styles.iouLabel}>IOU</Text>
           <Text style={styles.emojis}>
@@ -102,6 +125,16 @@ export default function FavorDetail() {
             </Text>
           ) : null}
         </View>
+
+        {f.status === 'confirmed' && !f.card_image_url && (
+          <Button
+            label={drawing ? 'Drawing your card…' : '🎨 Draw an illustrated card'}
+            variant="secondary"
+            small
+            loading={drawing}
+            onPress={drawCard}
+          />
+        )}
 
         <View style={styles.statusRow}>
           <View style={[styles.pill, f.status === 'confirmed' && { backgroundColor: colors.ok }]}>
@@ -124,6 +157,7 @@ export default function FavorDetail() {
 }
 
 const styles = StyleSheet.create({
+  cardImage: { width: '100%', aspectRatio: 3 / 4, borderRadius: radius.card, backgroundColor: colors.soft },
   iou: {
     backgroundColor: colors.card,
     borderRadius: radius.card,
