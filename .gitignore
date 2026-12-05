@@ -41,3 +41,10 @@ example
 # generated native folders
 /ios
 /android
+
+# secrets
+.env
+.env.*
+!.env.example
+supabase/.env
+supabase/.temp/

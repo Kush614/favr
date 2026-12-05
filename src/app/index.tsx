@@ -1,98 +1,88 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { colors, radius, type } from '@/lib/theme';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+const EMOJIS = ['🦩', '🌸', '🍓', '🐷', '🦄', '🍑', '🌷', '🐙'];
+
+export default function Welcome() {
+  const [name, setName] = useState('');
+  const [emoji, setEmoji] = useState(EMOJIS[0]);
+  const ready = name.trim().length > 0;
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={styles.top}>
+          <Text style={styles.wordmark}>favr</Text>
+          <Text style={styles.tagline}>The friendly ledger of who did what for whom.</Text>
+        </View>
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+        <View style={styles.card}>
+          <Text style={styles.label}>Your name</Text>
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            placeholder="Sam"
+            placeholderTextColor={colors.ink + '80'}
+            style={styles.input}
+            autoCapitalize="words"
+            returnKeyType="done"
+            maxLength={24}
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+          <Text style={styles.label}>Pick your emoji</Text>
+          <View style={styles.emojiRow}>
+            {EMOJIS.map((e) => (
+              <Pressable
+                key={e}
+                onPress={() => setEmoji(e)}
+                style={[styles.emoji, e === emoji && styles.emojiActive]}
+                accessibilityLabel={`Emoji ${e}`}>
+                <Text style={styles.emojiText}>{e}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+        <View style={styles.actions}>
+          <Pressable style={[styles.secondary, !ready && styles.disabled]} disabled={!ready}>
+            <Text style={styles.secondaryText}>Join with a code</Text>
+          </Pressable>
+          <Pressable style={[styles.primary, !ready && styles.disabled]} disabled={!ready}>
+            <Text style={styles.primaryText}>Start a group</Text>
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+  screen: { flex: 1, backgroundColor: colors.bg },
+  flex: { flex: 1, paddingHorizontal: 24 },
+  top: { flex: 1, justifyContent: 'center' },
+  wordmark: { fontSize: 72, fontWeight: '900', color: colors.ink, letterSpacing: -2 },
+  tagline: { ...type.body, marginTop: 8, fontSize: 20 },
+  card: { backgroundColor: colors.card, borderRadius: radius.card, padding: 20, gap: 10 },
+  label: { ...type.small, fontWeight: '600' },
+  input: {
+    backgroundColor: colors.soft,
+    borderRadius: radius.pill,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    fontSize: 17,
+    color: colors.ink,
+    marginBottom: 8,
   },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  emojiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  emoji: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
+  emojiActive: { backgroundColor: colors.accent },
+  emojiText: { fontSize: 24 },
+  actions: { gap: 12, paddingTop: 20, paddingBottom: 12 },
+  primary: { backgroundColor: colors.accent, borderRadius: radius.pill, paddingVertical: 18, alignItems: 'center' },
+  primaryText: { color: colors.card, fontSize: 18, fontWeight: '700' },
+  secondary: { backgroundColor: colors.soft, borderRadius: radius.pill, paddingVertical: 18, alignItems: 'center' },
+  secondaryText: { color: colors.ink, fontSize: 18, fontWeight: '700' },
+  disabled: { opacity: 0.5 },
 });
