@@ -4,12 +4,17 @@ import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors, radius } from '@/lib/theme';
 
-/** Tap: take a photo. Long-press: choose one from the library. Hands back base64 JPEG. */
+/**
+ * source="camera": tap takes a photo (long-press opens the gallery).
+ * source="library": tap picks from the phone's gallery. Hands back base64 JPEG.
+ */
 export function PhotoButton({
+  source = 'camera',
   busy,
   onPhoto,
   onError,
 }: {
+  source?: 'camera' | 'library';
   busy?: boolean;
   onPhoto: (base64: string, mime: string) => void;
   onError: (message: string) => void;
@@ -18,6 +23,8 @@ export function PhotoButton({
     try {
       let result: ImagePicker.ImagePickerResult;
       if (fromLibrary) {
+        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!perm.granted) throw new Error('Allow photo access in Settings to upload from your gallery.');
         result = await ImagePicker.launchImageLibraryAsync({ quality: 0.4, base64: true });
       } else {
         const perm = await ImagePicker.requestCameraPermissionsAsync();
@@ -37,12 +44,12 @@ export function PhotoButton({
 
   return (
     <Pressable
-      onPress={() => pick(false)}
-      onLongPress={() => pick(true)}
+      onPress={() => pick(source === 'library')}
+      onLongPress={source === 'camera' ? () => pick(true) : undefined}
       disabled={busy}
-      accessibilityLabel="Snap a photo of the favor or a receipt. Long-press to choose from library."
+      accessibilityLabel={source === 'library' ? 'Upload a photo or receipt from your gallery' : 'Snap a photo of the favor or a receipt'}
       style={({ pressed }) => [styles.btn, (pressed || busy) && { opacity: 0.8 }]}>
-      {busy ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.icon}>📷</Text>}
+      {busy ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.icon}>{source === 'library' ? '🖼️' : '📷'}</Text>}
     </Pressable>
   );
 }

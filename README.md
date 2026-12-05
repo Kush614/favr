@@ -6,7 +6,7 @@ Built for the Draki Pink Hackathon as a native iPhone app (Expo + React Native +
 
 ## What it does
 
-- **Log a favor by talking or with a photo.** Tap the mic and say *"I drove Sam to the airport"*, or snap a photo of a receipt or the moment. Favr fills in who did it, for whom, and what happened. From a receipt it also reads the amount.
+- **Log a favor by talking or with a photo.** Tap the mic and say *"I drove Sam to the airport"*, or snap a photo (or upload one from your gallery) of a receipt or the moment. Favr fills in who did it, for whom, and what happened. From a receipt it also reads the amount.
 - **Know what it's worth.** Favr looks up local prices (a rideshare to SFO, a night of pet-sitting) and suggests a value in **favrs** (1 favr ≈ $1), with the reason and a source link. You can always edit it.
 - **Both sides agree.** A favor is *pending* until the person who received it confirms it. Confirming plays pink confetti with a success haptic, and Favr draws an illustrated pink IOU card you can share.
 - **See who owes whom.** Every member's net balance, plus the simplest set of paybacks: the group needs the fewest transfers to get **even**.

@@ -168,12 +168,22 @@ export default function AddFavor() {
       footer={<Button label={receiver === me ? 'Save favor' : 'Send for confirmation'} onPress={save} loading={busy} disabled={!valid || parsing} />}>
       <Card style={{ gap: 12 }}>
         <View style={styles.talkRow}>
-          <MicButton busy={parsing} onAudio={(b64, mime) => fill({ audio_base64: b64, mime })} onError={setAiNote} />
-          <PhotoButton busy={parsing} onPhoto={(b64, mime) => fill({ image_base64: b64, image_mime: mime })} onError={setAiNote} />
-          <Body style={{ flex: 1, fontSize: 15 }}>
-            {parsing ? 'Working it out…' : 'Say it, or snap a photo or receipt.'}
-          </Body>
+          <View style={styles.tool}>
+            <MicButton busy={parsing} onAudio={(b64, mime) => fill({ audio_base64: b64, mime })} onError={setAiNote} />
+            <Text style={styles.toolLabel}>Say it</Text>
+          </View>
+          <View style={styles.tool}>
+            <PhotoButton source="camera" busy={parsing} onPhoto={(b64, mime) => fill({ image_base64: b64, image_mime: mime })} onError={setAiNote} />
+            <Text style={styles.toolLabel}>Camera</Text>
+          </View>
+          <View style={styles.tool}>
+            <PhotoButton source="library" busy={parsing} onPhoto={(b64, mime) => fill({ image_base64: b64, image_mime: mime })} onError={setAiNote} />
+            <Text style={styles.toolLabel}>Gallery</Text>
+          </View>
         </View>
+        <Body style={{ fontSize: 15, textAlign: 'center' }}>
+          {parsing ? 'Working it out…' : 'Say what happened, or use a photo or receipt.'}
+        </Body>
         {heard && <Text style={styles.heard}>Heard: "{heard}"</Text>}
         <Label>What happened?</Label>
         <Input
@@ -298,7 +308,9 @@ export default function AddFavor() {
 }
 
 const styles = StyleSheet.create({
-  talkRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  talkRow: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-start' },
+  tool: { alignItems: 'center', gap: 6 },
+  toolLabel: { fontSize: 15, fontWeight: '600', color: colors.ink },
   heard: { ...type.small, fontStyle: 'italic' },
   note: { ...type.small, color: colors.accent, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
