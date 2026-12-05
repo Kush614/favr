@@ -17,7 +17,7 @@ import { q, supabase } from '@/lib/supabase';
 import { colors, type } from '@/lib/theme';
 
 export default function SettleUp() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, auto } = useLocalSearchParams<{ id: string; auto?: string }>();
   const { profile } = useSession();
   const me = profile?.id ?? '';
   const members = useMembers(id);
@@ -105,6 +105,17 @@ export default function SettleUp() {
     [members.data, favors.data, settlements.data],
   );
 
+  // Arriving from the home "Who should I thank?" nudge: start the agent for that friend right away.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!auto || autoStarted.current || !members.data) return;
+    const t = transfers.find((x) => x.from === me && x.to === auto);
+    if (!t) return;
+    autoStarted.current = true;
+    startAgent(t, personName(members.data, auto));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, transfers, members.data, me]);
+
   if (members.isPending || favors.isPending || settlements.isPending) return <Loading />;
   const err = members.error ?? favors.error ?? settlements.error;
   if (err)
@@ -116,6 +127,7 @@ export default function SettleUp() {
 
   const iOwe = transfers.filter((t) => t.from === me);
   const owedToMe = transfers.filter((t) => t.to === me);
+
 
   async function recordCash(t: Transfer) {
     const n = parseInt(amount, 10);

@@ -137,14 +137,49 @@ Two phones in the same group see favors, confirmations, requests and settlements
 ### 9. Pink, everywhere
 `#FFBAFF` background on every screen, including splash, loading, empty and error states. Ink `#4A1048` text, `#E0409F` primary buttons, white cards with 24 pt corners, fully round buttons, large system type, one primary action per screen within thumb reach, and safe-area and Dynamic Island aware.
 
+### 10. 🎁 Friendship Wrapped (TrustedRouter + Runware)
+A Spotify-Wrapped-style story about your group: tap through full-screen pink slides with animated graphics.
+- **The big tally**: how many kindnesses the group shared, as a giant animated number.
+- **MVP**: who showed up most, with bars for everyone.
+- **Most-loved favor**: rides, food, pets & plants, home help, drawn as bubbles sized by count.
+- **Sweetest pair**: who helps whom most.
+- A closing line, then a **share card** you can post to Instagram Stories (captured as an image with `react-native-view-shot`).
+
+The app computes the facts on the phone (counts only, never favr totals: it's about showing up, not owing). NYTE TrustedRouter writes the story copy without logging it, and Runware paints the cover. If the AI is unavailable, the story falls back to locally written slides.
+
+<p align="center">
+  <img src="docs/screenshots/19-wrapped-cover.png" width="240" alt="Wrapped cover by Runware" />
+  <img src="docs/screenshots/20-wrapped-1.png" width="240" alt="The big tally" />
+  <img src="docs/screenshots/25-wrapped-share.png" width="240" alt="Share card" />
+</p>
+
+### 11. 🗺️ Kindness map (Context.dev + Apple Maps)
+Every favor pinned where it happened. On first open, **one batched Context.dev call** works out a real, plausible place in your city for each favor (SFO for airport rides, IKEA on Market St for the wardrobe, Golden Gate Bakery for the cake) with coordinates, and caches them on the favor. Anything it misses gets a second pass, with an AI estimate via TrustedRouter as the fallback.
+- Pins are coloured by kind; filter with the chips.
+- **▶︎ Replay our story** drops the pins one by one in the order the favors happened.
+- **Where kindness happens most** ranks the top places.
+
+<p align="center">
+  <img src="docs/screenshots/17-kindness-map.png" width="240" alt="Kindness map" />
+  <img src="docs/screenshots/18-kindness-map-replay.png" width="240" alt="Replaying the story" />
+</p>
+<p align="center"><i>Captured from the web build, which plots the pins on a pink preview; the iPhone shows a live Apple Map with coloured pins.</i></p>
+
+### 12. 💗 "Who should I thank?" (Boat)
+The group home surfaces the friend who has done the most for you lately, with their most recent favor, and a one-tap **✨ Find a thank-you** that jumps to Settle up and starts the Boat agent for them straight away.
+
+<p align="center">
+  <img src="docs/screenshots/16-home-wow.png" width="240" alt="Home with Wrapped, map and thank-you nudge" />
+</p>
+
 ## Which sponsor does what
 
 | Sponsor | Edge Function | Role |
 |---|---|---|
 | **OpenAI** | `parse-favor` | Voice → text (`gpt-4o-mini-transcribe`), photo/receipt → favor (`gpt-5.4-mini` vision). |
-| **NYTE TrustedRouter** | `parse-favor`, `value-favor`, `favor-card` | Every text LLM call (`deepseek/deepseek-flash`), not logged. The app shows the privacy receipt. `LLM_PROVIDER=openai` switches to OpenAI directly, and each route falls back to the other. |
-| **Context.dev** | `value-favor`, `how-to` | Live local price research (value, range, alternatives, source) and YouTube how-to discovery. |
-| **Runware** | `favor-card` | Pink illustrated IOU cards, stored in Supabase Storage. |
+| **NYTE TrustedRouter** | `parse-favor`, `value-favor`, `favor-card`, `wrapped`, `locate-favors` | Every text LLM call (`deepseek/deepseek-flash`), not logged. The app shows the privacy receipt. `LLM_PROVIDER=openai` switches to OpenAI directly, and each route falls back to the other. |
+| **Context.dev** | `value-favor`, `how-to`, `locate-favors` | Live local price research (value, range, alternatives, source) YouTube how-to discovery, and placing favors on the kindness map. |
+| **Runware** | `favor-card`, `wrapped` | Pink illustrated IOU cards (stored in Supabase Storage) and the Friendship Wrapped cover. |
 | **Boat** | `settle-agent` | Agent in a cloud VM browser that finds a treat, returns the place, address and coordinates for the map, and never pays. |
 | **Supabase** | everything | Anonymous auth, Postgres with row-level security, Realtime, Storage, Edge Functions. |
 
@@ -155,7 +190,7 @@ LingCode is also a sponsor, but it's an app builder rather than an API. Favr was
 ## Architecture
 
 ```
-iPhone (Expo Router · TanStack Query · Reanimated · expo-audio · expo-image-picker · react-native-maps · expo-sharing)
+iPhone (Expo Router · TanStack Query · Reanimated · expo-audio · expo-image-picker · react-native-maps · expo-sharing · react-native-view-shot)
    │  supabase-js: anonymous auth, queries, realtime, functions.invoke
    ▼
 Supabase
@@ -168,6 +203,8 @@ Supabase
         ├─ value-favor ─ Context.dev Answers (+ TrustedRouter estimate fallback)
         ├─ favor-card ── TrustedRouter (scene) + Runware (image) → Storage
         ├─ how-to ────── Context.dev (YouTube tutorial)
+        ├─ locate-favors Context.dev (places + coordinates) → favors.lat/lng
+        ├─ wrapped ───── TrustedRouter (story copy) + Runware (cover)
         └─ settle-agent  Boat sandbox + agent (start / status / cancel)
 ```
 
@@ -189,7 +226,7 @@ Backend (your own Supabase project):
 supabase db push --db-url "$SUPABASE_DB_URL"
 supabase secrets set OPENAI_API_KEY=... CONTEXT_API_KEY=... RUNWARE_API_KEY=... \
   TRUSTEDROUTER_API_KEY=... BOAT_API_KEY=...
-supabase functions deploy parse-favor value-favor favor-card how-to settle-agent --no-verify-jwt
+supabase functions deploy parse-favor value-favor favor-card how-to settle-agent locate-favors wrapped --no-verify-jwt
 ```
 
 Turn on **Authentication → Sign In / Providers → Allow anonymous sign-ins**. The functions check the caller's session themselves, hence `--no-verify-jwt`. Boat needs an agent (for example Codex) configured on its **Agents & Proxying** page.

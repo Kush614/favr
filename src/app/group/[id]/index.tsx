@@ -1,13 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { BalanceList, WhoOwesWhom } from '@/components/balances';
 import { Confetti } from '@/components/confetti';
-import { FavorRow } from '@/components/favor-card';
+import { FavorRow, personEmoji, personName } from '@/components/favor-card';
 import { Button, Card, Chip, Empty, ErrorState, Loading, Screen } from '@/components/ui';
 import { netBalances, simplify } from '@/lib/balances';
+import { thankNudge } from '@/lib/insights';
 import { respondFavor } from '@/lib/favors';
 import { keys, useFavors, useGroup, useGroupRealtime, useMembers, useSettlements } from '@/lib/queries';
 import { useSession } from '@/lib/session';
@@ -31,6 +33,8 @@ export default function GroupHome() {
     const n = netBalances(members.data?.map((m) => m.id) ?? [], favors.data ?? [], settlements.data ?? []);
     return { net: n, transfers: simplify(n) };
   }, [members.data, favors.data, settlements.data]);
+
+  const nudge = useMemo(() => thankNudge(me, transfers, favors.data ?? []), [me, transfers, favors.data]);
 
   async function leave() {
     await setCurrentGroup(null);
@@ -87,6 +91,44 @@ export default function GroupHome() {
               />
             ))}
           </>
+        )}
+
+        {!alone && (favors.data?.length ?? 0) > 0 && (
+          <View style={styles.hero}>
+            <Pressable style={[styles.heroTile, { backgroundColor: colors.accent }]} onPress={() => router.push(`/group/${id}/wrapped`)}>
+              <Text style={{ fontSize: 30 }}>🎁</Text>
+              <Text style={[styles.heroTitle, { color: colors.card }]}>Friendship Wrapped</Text>
+              <Text style={[styles.heroSub, { color: colors.card }]}>Your group's story</Text>
+            </Pressable>
+            <Pressable style={styles.heroTile} onPress={() => router.push(`/group/${id}/map`)}>
+              <Text style={{ fontSize: 30 }}>🗺️</Text>
+              <Text style={styles.heroTitle}>Kindness map</Text>
+              <Text style={styles.heroSub}>Where favors happened</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {nudge && (
+          <Animated.View entering={FadeInDown} style={styles.nudge}>
+            <View style={styles.nudgeHead}>
+              <Text style={{ fontSize: 40 }}>{personEmoji(members.data, nudge.to)}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.nudgeKicker}>WHO SHOULD I THANK?</Text>
+                <Text style={styles.nudgeTitle}>
+                  {nudge.times > 0
+                    ? `${personName(members.data, nudge.to)} has shown up for you${nudge.times > 1 ? ` ${nudge.times} times` : ''}`
+                    : `Time to show ${personName(members.data, nudge.to)} some love`}
+                </Text>
+              </View>
+            </View>
+            {nudge.last && <Text style={type.small}>Most recently: “{nudge.last}”</Text>}
+            <Text style={type.small}>An agent can find a thoughtful treat near you, about {nudge.amount} favrs. It never pays.</Text>
+            <Button
+              label={`✨ Find a thank-you for ${personName(members.data, nudge.to)}`}
+              small
+              onPress={() => router.push({ pathname: '/group/[id]/settle', params: { id, auto: nudge.to } })}
+            />
+          </Animated.View>
         )}
 
         {!alone && (
@@ -150,6 +192,14 @@ const styles = StyleSheet.create({
   section: { ...type.body, fontWeight: '800', fontSize: 20, marginTop: 4 },
   codeCard: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   code: { fontSize: 28, fontWeight: '800', letterSpacing: 6, color: colors.ink },
+  hero: { flexDirection: 'row', gap: 10 },
+  heroTile: { flex: 1, backgroundColor: colors.card, borderRadius: 24, padding: 14, gap: 2 },
+  heroTitle: { fontSize: 17, fontWeight: '800', color: colors.ink },
+  heroSub: { fontSize: 15, color: colors.ink },
+  nudge: { backgroundColor: colors.card, borderRadius: 24, padding: 16, gap: 8, borderWidth: 3, borderColor: colors.accent },
+  nudgeHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  nudgeKicker: { fontSize: 12, fontWeight: '900', letterSpacing: 2, color: colors.accent },
+  nudgeTitle: { fontSize: 19, fontWeight: '800', color: colors.ink },
   nav: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   memberRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   member: { alignItems: 'center', width: 64 },

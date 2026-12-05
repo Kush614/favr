@@ -81,3 +81,17 @@ export async function setCity(city: string) {
 
 export type HowToResponse = { video_id: string | null; url: string | null; title: string; channel: string; thumbnail: string | null };
 export const howTo = (text: string) => invoke<HowToResponse>('how-to', { text }, 40000);
+
+export type LocateResponse = { located: number; source: 'context' | 'estimate' | 'cached' };
+export const locateFavors = (groupId: string, city: string) =>
+  invoke<LocateResponse>('locate-favors', { group_id: groupId, city }, 75000);
+
+export type WrappedSlide = { emoji: string; kicker: string; headline: string; body: string };
+export type WrappedResponse = {
+  title: string;
+  slides: WrappedSlide[];
+  cover_url: string | null;
+  privacy: { route: string; model: string; logged: boolean | null; cost_usd: number | null } | null;
+};
+export const getWrapped = (groupName: string, stats: unknown) =>
+  invoke<WrappedResponse>('wrapped', { group_name: groupName, stats: stats as Record<string, unknown> }, 50000);

@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "favors": {
                   Row: {
-                    "card_image_url": string | null,"created_at": string,"created_by": string,"description": string,"doer_id": string,"group_id": string,"id": string,"receiver_id": string,"status": string,"value_favrs": number,"value_reason": string | null,"value_source_url": string | null
+                    "card_image_url": string | null,"created_at": string,"created_by": string,"description": string,"doer_id": string,"group_id": string,"id": string,"lat": number | null,"lng": number | null,"place": string | null,"receiver_id": string,"status": string,"value_favrs": number,"value_reason": string | null,"value_source_url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "card_image_url"?: string | null,"created_at"?: string,"created_by"?: string,"description": string,"doer_id": string,"group_id": string,"id"?: string,"receiver_id": string,"status"?: string,"value_favrs": number,"value_reason"?: string | null,"value_source_url"?: string | null
+                    "card_image_url"?: string | null,"created_at"?: string,"created_by"?: string,"description": string,"doer_id": string,"group_id": string,"id"?: string,"lat"?: number | null,"lng"?: number | null,"place"?: string | null,"receiver_id": string,"status"?: string,"value_favrs": number,"value_reason"?: string | null,"value_source_url"?: string | null
                   }
                   Update: {
-                    "card_image_url"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string,"doer_id"?: string,"group_id"?: string,"id"?: string,"receiver_id"?: string,"status"?: string,"value_favrs"?: number,"value_reason"?: string | null,"value_source_url"?: string | null
+                    "card_image_url"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string,"doer_id"?: string,"group_id"?: string,"id"?: string,"lat"?: number | null,"lng"?: number | null,"place"?: string | null,"receiver_id"?: string,"status"?: string,"value_favrs"?: number,"value_reason"?: string | null,"value_source_url"?: string | null
                   }
                   Relationships: [
                     {
@@ -260,6 +260,9 @@ isOneToOne: false
 "doer_id": string,
 "group_id": string,
 "id": string,
+"lat": number | null,
+"lng": number | null,
+"place": string | null,
 "receiver_id": string,
 "status": string,
 "value_favrs": number,
