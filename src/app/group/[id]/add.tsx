@@ -1,13 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
+import { MicButton } from '@/components/mic-button';
 import { Body, Button, Card, Chip, ErrorState, FormError, Input, Label, Loading, Screen } from '@/components/ui';
+import { getCity, makeFavorCard, parseFavor, setCity as saveCity, valueFavor, type ValueFavorResponse } from '@/lib/ai';
 import { keys, useMembers } from '@/lib/queries';
 import { useSession } from '@/lib/session';
 import { q, supabase } from '@/lib/supabase';
+import { colors, type } from '@/lib/theme';
 import type { Favor } from '@/lib/types';
 
 export default function AddFavor() {
@@ -23,8 +26,22 @@ export default function AddFavor() {
   const [description, setDescription] = useState(params.description ?? '');
   const [value, setValue] = useState('');
   const [reason, setReason] = useState('');
+  const [sourceUrl, setSourceUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [parsing, setParsing] = useState(false);
+  const [heard, setHeard] = useState<string | null>(null);
+  const [aiNote, setAiNote] = useState<string | null>(null);
+  const [city, setCityState] = useState('');
+  const [editingCity, setEditingCity] = useState(false);
+  const [valuing, setValuing] = useState(false);
+  const [suggestion, setSuggestion] = useState<ValueFavorResponse | null>(null);
+  const valueTouched = useRef(false);
+
+  useEffect(() => {
+    getCity().then(setCityState);
+  }, []);
 
   // Default receiver: the first friend who isn't me.
   useEffect(() => {
@@ -33,6 +50,50 @@ export default function AddFavor() {
       if (other) setReceiver(other.id);
     }
   }, [members.data, me, receiver]);
+
+  async function suggestValue(desc: string) {
+    if (!desc.trim()) return;
+    setValuing(true);
+    setSuggestion(null);
+    try {
+      const s = await valueFavor(desc, city);
+      if (s.value_favrs) {
+        setSuggestion(s);
+        if (!valueTouched.current) applySuggestion(s);
+      } else setAiNote('No price suggestion this time. Pick a value yourself.');
+    } catch (e) {
+      setAiNote(e instanceof Error ? `Couldn't suggest a value: ${e.message}` : "Couldn't suggest a value.");
+    } finally {
+      setValuing(false);
+    }
+  }
+
+  function applySuggestion(s: ValueFavorResponse) {
+    if (!s.value_favrs) return;
+    setValue(String(s.value_favrs));
+    setReason(s.reason);
+    setSourceUrl(s.source_url);
+  }
+
+  async function fill(input: { text?: string; audio_base64?: string; mime?: string }) {
+    setParsing(true);
+    setAiNote(null);
+    setError(null);
+    try {
+      const r = await parseFavor({ group_id: id, ...input });
+      setHeard(input.audio_base64 ? r.transcript : null);
+      if (r.doer_id) setDoer(r.doer_id);
+      if (r.receiver_id) setReceiver(r.receiver_id);
+      if (r.description) setDescription(r.description);
+      if (r.source === 'fallback') setAiNote('Filled in the simple way. Check who did what.');
+      Haptics.selectionAsync();
+      suggestValue(r.description || r.transcript);
+    } catch (e) {
+      setAiNote(e instanceof Error ? e.message : 'Could not understand that. Type it instead.');
+    } finally {
+      setParsing(false);
+    }
+  }
 
   const amount = parseInt(value, 10);
   const involvesMe = doer === me || receiver === me;
@@ -52,6 +113,7 @@ export default function AddFavor() {
             description: description.trim(),
             value_favrs: amount,
             value_reason: reason.trim() || null,
+            value_source_url: sourceUrl,
             // The receiver is the one who confirms, so if I received it, it's confirmed now.
             status: receiver === me ? 'confirmed' : 'pending',
           })
@@ -60,6 +122,7 @@ export default function AddFavor() {
         'Save favor',
       );
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (f.status === 'confirmed') makeFavorCard(f.id).catch(() => {});
       qc.invalidateQueries({ queryKey: keys.favors(id) });
       router.replace(`/group/${id}/favor/${f.id}`);
     } catch (e) {
@@ -89,8 +152,15 @@ export default function AddFavor() {
     <Screen
       title="Add favor"
       back
-      footer={<Button label={receiver === me ? 'Save favor' : 'Send for confirmation'} onPress={save} loading={busy} disabled={!valid} />}>
-      <Card style={{ gap: 10 }}>
+      footer={<Button label={receiver === me ? 'Save favor' : 'Send for confirmation'} onPress={save} loading={busy} disabled={!valid || parsing} />}>
+      <Card style={{ gap: 12 }}>
+        <View style={styles.talkRow}>
+          <MicButton busy={parsing} onAudio={(b64, mime) => fill({ audio_base64: b64, mime })} onError={setAiNote} />
+          <Body style={{ flex: 1 }}>
+            {parsing ? 'Working it out…' : 'Tap and say it, like "I drove Sam to the airport".'}
+          </Body>
+        </View>
+        {heard && <Text style={styles.heard}>Heard: "{heard}"</Text>}
         <Label>What happened?</Label>
         <Input
           value={description}
@@ -100,11 +170,22 @@ export default function AddFavor() {
           multiline
           style={{ borderRadius: 24, minHeight: 56 }}
         />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button
+            label="✨ Fill in from this"
+            variant="secondary"
+            small
+            style={{ flex: 1 }}
+            disabled={!description.trim() || parsing}
+            onPress={() => fill({ text: description })}
+          />
+        </View>
+        {aiNote && <Text style={styles.note}>{aiNote}</Text>}
       </Card>
 
       <Card style={{ gap: 10 }}>
         <Label>Who did it?</Label>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <View style={styles.chips}>
           {list.map((m) => (
             <Chip
               key={m.id}
@@ -118,7 +199,7 @@ export default function AddFavor() {
           ))}
         </View>
         <Label>For whom?</Label>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <View style={styles.chips}>
           {list
             .filter((m) => m.id !== doer)
             .map((m) => (
@@ -134,22 +215,81 @@ export default function AddFavor() {
       </Card>
 
       <Card style={{ gap: 10 }}>
-        <Label>Worth (1 favr ≈ $1)</Label>
+        <View style={styles.valueHead}>
+          <Label>Worth (1 favr ≈ $1)</Label>
+          {editingCity ? null : <Chip label={`📍 ${city}`} onPress={() => setEditingCity(true)} />}
+        </View>
+        {editingCity && (
+          <Input
+            value={city}
+            onChangeText={setCityState}
+            autoFocus
+            placeholder="Your city"
+            returnKeyType="done"
+            onSubmitEditing={() => {
+              saveCity(city);
+              setEditingCity(false);
+            }}
+            onBlur={() => {
+              saveCity(city);
+              setEditingCity(false);
+            }}
+          />
+        )}
+
+        {valuing && <Body style={{ fontSize: 15 }}>Checking local prices…</Body>}
+        {suggestion?.value_favrs && (
+          <View style={styles.suggestion}>
+            <Text style={styles.suggestTitle}>
+              {suggestion.source === 'estimate' ? 'Estimated' : 'Suggested'}: {suggestion.value_favrs} favrs
+            </Text>
+            {!!suggestion.reason && <Text style={type.small}>{suggestion.reason}</Text>}
+            {suggestion.source_url && (
+              <Text style={styles.link} onPress={() => Linking.openURL(suggestion.source_url!)}>
+                See source
+              </Text>
+            )}
+            {String(suggestion.value_favrs) !== value && (
+              <Button label="Use this" small onPress={() => applySuggestion(suggestion)} />
+            )}
+          </View>
+        )}
+
         <Input
           value={value}
-          onChangeText={(t) => setValue(t.replace(/[^0-9]/g, '').slice(0, 5))}
+          onChangeText={(t) => {
+            valueTouched.current = true;
+            setValue(t.replace(/[^0-9]/g, '').slice(0, 5));
+          }}
           placeholder="25"
           keyboardType="number-pad"
           style={{ fontSize: 24, fontWeight: '700' }}
         />
-        <Input value={reason} onChangeText={setReason} placeholder="Why that much? (optional)" maxLength={200} />
+        {!suggestion && !valuing && (
+          <Button
+            label="Suggest a value"
+            variant="secondary"
+            small
+            disabled={!description.trim()}
+            onPress={() => suggestValue(description)}
+          />
+        )}
         <Body style={{ fontSize: 15 }}>
-          {receiver === me
-            ? "You received it, so it counts right away."
-            : 'It counts once they confirm it.'}
+          {receiver === me ? 'You received it, so it counts right away.' : 'It counts once they confirm it.'}
         </Body>
         <FormError message={error} />
       </Card>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  talkRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  heard: { ...type.small, fontStyle: 'italic' },
+  note: { ...type.small, color: colors.accent, fontWeight: '600' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  valueHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  suggestion: { backgroundColor: colors.soft, borderRadius: 24, padding: 14, gap: 6 },
+  suggestTitle: { fontSize: 20, fontWeight: '800', color: colors.ink },
+  link: { ...type.small, textDecorationLine: 'underline', fontWeight: '600' },
+});
