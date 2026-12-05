@@ -48,3 +48,4 @@ example
 !.env.example
 supabase/.env
 supabase/.temp/
+docs/demo/*.mp4
