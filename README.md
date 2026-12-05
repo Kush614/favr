@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/b828a1ca-0ad9-4b0b-a9f9-1cef7396135e
+
 <p align="center">
   <img src="docs/images/icon.png" width="120" alt="favr app icon" />
 </p>
