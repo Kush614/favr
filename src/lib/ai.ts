@@ -11,17 +11,31 @@ export type ParseFavorResponse = {
   source: 'ai' | 'fallback';
   value_usd?: number | null;
   value_reason?: string;
+  privacy?: { route: string; model: string; logged: boolean | null; cost_usd: number | null };
 };
 export type ValueFavorResponse = {
   value_favrs: number | null;
   reason: string;
   source_url: string | null;
   source: 'context' | 'estimate' | 'photo' | 'none';
+  low_usd?: number | null;
+  high_usd?: number | null;
+  compare?: { label: string; usd: number }[];
 };
 export type FavorCardResponse = { url: string | null; source: 'runware' | 'cached' | 'fallback' };
 export type SettleAgentResponse =
   | { state: 'starting' | 'running'; sandbox_id: string; prompt_id?: string; progress: string }
-  | { state: 'done'; sandbox_id: string; link: string | null; summary: string; price_usd: number | null }
+  | {
+      state: 'done';
+      sandbox_id: string;
+      link: string | null;
+      summary: string;
+      price_usd: number | null;
+      place?: string | null;
+      address?: string | null;
+      lat?: number | null;
+      lng?: number | null;
+    }
   | { state: 'failed'; sandbox_id?: string; error: string };
 
 async function invoke<T>(name: string, body: Record<string, unknown>, ms: number): Promise<T> {

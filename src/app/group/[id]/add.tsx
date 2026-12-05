@@ -6,8 +6,9 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { MicButton } from '@/components/mic-button';
 import { PhotoButton } from '@/components/photo-button';
+import { PriceRange } from '@/components/price-range';
 import { Body, Button, Card, Chip, ErrorState, FormError, Input, Label, Loading, Screen } from '@/components/ui';
-import { getCity, makeFavorCard, parseFavor, setCity as saveCity, valueFavor, type ValueFavorResponse } from '@/lib/ai';
+import { getCity, makeFavorCard, parseFavor, setCity as saveCity, valueFavor, type ParseFavorResponse, type ValueFavorResponse } from '@/lib/ai';
 import { keys, useMembers } from '@/lib/queries';
 import { useSession } from '@/lib/session';
 import { q, supabase } from '@/lib/supabase';
@@ -34,6 +35,7 @@ export default function AddFavor() {
   const [parsing, setParsing] = useState(false);
   const [heard, setHeard] = useState<string | null>(null);
   const [aiNote, setAiNote] = useState<string | null>(null);
+  const [privacy, setPrivacy] = useState<ParseFavorResponse['privacy'] | null>(null);
   const [city, setCityState] = useState('');
   const [editingCity, setEditingCity] = useState(false);
   const [valuing, setValuing] = useState(false);
@@ -83,6 +85,7 @@ export default function AddFavor() {
     try {
       const r = await parseFavor({ group_id: id, ...input });
       setHeard(input.audio_base64 ? r.transcript : null);
+      setPrivacy(r.privacy ?? null);
       if (r.doer_id) setDoer(r.doer_id);
       if (r.receiver_id) setReceiver(r.receiver_id);
       if (r.description) setDescription(r.description);
@@ -204,6 +207,15 @@ export default function AddFavor() {
             onPress={() => fill({ text: description })}
           />
         </View>
+        {privacy && privacy.route === 'trustedrouter' && (
+          <View style={styles.privacy}>
+            <Text style={styles.privacyTitle}>🔒 Read privately via NYTE TrustedRouter</Text>
+            <Text style={type.small}>
+              {privacy.logged === false ? 'Prompt not logged' : 'Routed privately'} · {privacy.model.split('/').pop()}
+              {privacy.cost_usd != null ? ` · $${privacy.cost_usd.toFixed(5)}` : ''}
+            </Text>
+          </View>
+        )}
         {aiNote && <Text style={styles.note}>{aiNote}</Text>}
       </Card>
 
@@ -267,7 +279,11 @@ export default function AddFavor() {
             <Text style={styles.suggestTitle}>
               {suggestion.source === 'estimate' ? 'Estimated' : suggestion.source === 'photo' ? 'From your photo' : 'Suggested'}: {suggestion.value_favrs} favrs
             </Text>
+            {suggestion.source === 'context' && (
+              <PriceRange value={suggestion.value_favrs} low={suggestion.low_usd} high={suggestion.high_usd} compare={suggestion.compare} />
+            )}
             {!!suggestion.reason && <Text style={type.small}>{suggestion.reason}</Text>}
+            {suggestion.source === 'context' && <Text style={[type.small, { fontWeight: '700' }]}>Researched live by Context.dev</Text>}
             {suggestion.source_url && (
               <Text style={styles.link} onPress={() => Linking.openURL(suggestion.source_url!)}>
                 See source
@@ -312,6 +328,8 @@ const styles = StyleSheet.create({
   tool: { alignItems: 'center', gap: 6 },
   toolLabel: { fontSize: 15, fontWeight: '600', color: colors.ink },
   heard: { ...type.small, fontStyle: 'italic' },
+  privacy: { backgroundColor: colors.soft, borderRadius: 24, paddingHorizontal: 14, paddingVertical: 10, gap: 2 },
+  privacyTitle: { fontSize: 15, fontWeight: '800', color: colors.ink },
   note: { ...type.small, color: colors.accent, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   valueHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

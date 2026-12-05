@@ -8,7 +8,17 @@ const BOAT = 'https://boat.dev/api/v1';
 
 export type SettleAgentResponse =
   | { state: 'starting' | 'running'; sandbox_id: string; prompt_id?: string; progress: string }
-  | { state: 'done'; sandbox_id: string; link: string | null; summary: string; price_usd: number | null }
+  | {
+      state: 'done';
+      sandbox_id: string;
+      link: string | null;
+      summary: string;
+      price_usd: number | null;
+      place?: string | null;
+      address?: string | null;
+      lat?: number | null;
+      lng?: number | null;
+    }
   | { state: 'failed'; sandbox_id?: string; error: string };
 
 async function boat(path: string, init: RequestInit = {}, ms = 20000) {
@@ -30,7 +40,8 @@ function prompt(amount: number, city: string, toName: string) {
     'Rules: never enter payment details, never log in, never create accounts, never place an order and never ' +
     'confirm a booking. Stop at a public page where the user can finish it themselves.\n' +
     'When done, reply with exactly one line of JSON and nothing else: ' +
-    '{"link": "<url the user opens to finish>", "summary": "<one or two sentences: what, where, price>", "price_usd": <number>}'
+    '{"link": "<url the user opens to finish>", "summary": "<one or two sentences: what, where, price>", "price_usd": <number>, ' +
+    '"place": "<business name>", "address": "<street address, city>", "lat": <latitude or null>, "lng": <longitude or null>}'
   );
 }
 
@@ -86,7 +97,7 @@ Deno.serve(
       const text = await latestText(sandbox).catch(() => '');
       if (status === 'finished') {
         const m = text.match(/\{[^{}]*"link"[\s\S]*?\}/);
-        let out = { link: null as string | null, summary: text.slice(0, 300), price_usd: null as number | null };
+        let out: Record<string, unknown> = { link: null, summary: text.slice(0, 300), price_usd: null };
         if (m) {
           try {
             const j = JSON.parse(m[0]);
@@ -94,11 +105,15 @@ Deno.serve(
               link: typeof j.link === 'string' && j.link.startsWith('http') ? j.link : null,
               summary: String(j.summary ?? '').slice(0, 300),
               price_usd: Number(j.price_usd) || null,
+              place: typeof j.place === 'string' ? j.place.slice(0, 80) : null,
+              address: typeof j.address === 'string' ? j.address.slice(0, 160) : null,
+              lat: Number.isFinite(Number(j.lat)) && j.lat !== null ? Number(j.lat) : null,
+              lng: Number.isFinite(Number(j.lng)) && j.lng !== null ? Number(j.lng) : null,
             };
           } catch { /* keep the raw text as the summary */ }
         }
         boat(`/sandboxes/${sandbox}/stop`, { method: 'POST' }).catch(() => {});
-        return json({ state: 'done', sandbox_id: sandbox, ...out } satisfies SettleAgentResponse);
+        return json({ state: 'done', sandbox_id: sandbox, ...out } as SettleAgentResponse);
       }
       if (status === 'failed' || status === 'interrupted') {
         boat(`/sandboxes/${sandbox}/stop`, { method: 'POST' }).catch(() => {});

@@ -63,7 +63,9 @@ type Msg = { role: 'system' | 'user'; content: string };
  * friendships are not logged; LLM_PROVIDER=openai switches to OpenAI directly. If the preferred
  * route fails, the other one is tried.
  */
-export async function llmJson<T>(messages: Msg[], ms = 20000): Promise<{ data: T; route: string }> {
+export type Privacy = { route: string; model: string; logged: boolean | null; cost_usd: number | null };
+
+export async function llmJson<T>(messages: Msg[], ms = 20000): Promise<{ data: T; route: string; privacy: Privacy }> {
   const routes = [
     {
       name: 'trustedrouter',
@@ -96,7 +98,17 @@ export async function llmJson<T>(messages: Msg[], ms = 20000): Promise<{ data: T
       const text: string = body.choices?.[0]?.message?.content ?? '';
       const match = text.match(/\{[\s\S]*\}/);
       if (!match) throw new Error(`${r.name}: no JSON in reply`);
-      return { data: JSON.parse(match[0]) as T, route: r.name };
+      const u = body.usage ?? {};
+      const pu = u.provider_usage ?? {};
+      const micro = Number(u.total_cost_microdollars ?? u.cost_microdollars ?? pu.total_cost_microdollars);
+      const privacy: Privacy = {
+        route: r.name,
+        model: String(pu.selected_model ?? body.model ?? r.model),
+        // TrustedRouter reports whether the prompt or completion was retained.
+        logged: typeof pu.contains_prompt_or_completion === 'boolean' ? pu.contains_prompt_or_completion : null,
+        cost_usd: Number.isFinite(micro) ? micro / 1e6 : null,
+      };
+      return { data: JSON.parse(match[0]) as T, route: r.name, privacy };
     } catch (e) {
       console.error('llm route failed', r.name, e);
       last = e;

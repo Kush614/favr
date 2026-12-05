@@ -7,6 +7,9 @@ export type ValueFavorResponse = {
   reason: string;
   source_url: string | null;
   source: 'context' | 'estimate' | 'none';
+  low_usd?: number | null;
+  high_usd?: number | null;
+  compare?: { label: string; usd: number }[];
 };
 
 Deno.serve(
@@ -28,8 +31,9 @@ Deno.serve(
             task:
               `Estimate the typical US dollar cost of paying a business or service to do this instead of a friend, ` +
               `in ${where}: "${what}". Use current local prices (for example rideshare fares, pet-sitting rates, ` +
-              'hotel nights, task-service rates). Give one number for the whole favor.',
-            json_format: { value_usd: 0, reason: '', source_url: '' },
+              'hotel nights, task-service rates). Give one number for the whole favor, the low and high end of the ' +
+              'local market range, and up to 3 concrete local alternatives with their prices (e.g. "UberX to SFO").',
+            json_format: { value_usd: 0, low_usd: 0, high_usd: 0, reason: '', source_url: '', compare: [{ label: '', usd: 0 }] },
             timeoutOpts: { milliseconds: 25000, behavior: 'return-partial' },
           }),
         },
@@ -45,6 +49,14 @@ Deno.serve(
         reason: clip(body.json_content?.reason ?? ''),
         source_url: typeof src === 'string' && src.startsWith('http') ? src : null,
         source: 'context',
+        low_usd: Number(body.json_content?.low_usd) > 0 ? Math.round(Number(body.json_content.low_usd)) : null,
+        high_usd: Number(body.json_content?.high_usd) > 0 ? Math.round(Number(body.json_content.high_usd)) : null,
+        compare: (Array.isArray(body.json_content?.compare) ? body.json_content.compare : [])
+          // deno-lint-ignore no-explicit-any
+          .filter((c: any) => c && c.label && Number(c.usd) > 0)
+          .slice(0, 3)
+          // deno-lint-ignore no-explicit-any
+          .map((c: any) => ({ label: clip(String(c.label), 40), usd: Math.round(Number(c.usd)) })),
       } satisfies ValueFavorResponse);
     } catch (e) {
       console.error('context.dev failed, estimating', e);

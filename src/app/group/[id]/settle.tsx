@@ -6,6 +6,7 @@ import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native
 
 import { Confetti } from '@/components/confetti';
 import { personEmoji, personName } from '@/components/favor-card';
+import { PlaceMap } from '@/components/place-map';
 import { Body, Button, Card, Empty, ErrorState, FormError, Input, Loading, Screen } from '@/components/ui';
 import { netBalances, simplify, type Transfer } from '@/lib/balances';
 import { getCity, settleAgent, type SettleAgentResponse } from '@/lib/ai';
@@ -185,7 +186,13 @@ export default function SettleUp() {
                 {agent.res.state === 'done' ? (
                   <>
                     <Text style={[type.body, { fontWeight: '800' }]}>Found one ✨</Text>
+                    {agent.res.lat != null && agent.res.lng != null && (
+                      <PlaceMap lat={agent.res.lat} lng={agent.res.lng} title={agent.res.place ?? 'Treat'} subtitle={agent.res.address ?? undefined} />
+                    )}
+                    {agent.res.place ? <Text style={[type.body, { fontWeight: '700' }]}>📍 {agent.res.place}</Text> : null}
+                    {agent.res.address ? <Text style={type.small}>{agent.res.address}</Text> : null}
                     <Text style={type.body}>{agent.res.summary || 'The agent found an option.'}</Text>
+                    <Text style={type.small}>Found by an agent in a Boat cloud browser</Text>
                     <Text style={type.small}>Nothing was paid. You finish it yourself.</Text>
                     {agent.res.link && (
                       <Button label="Open and finish" small onPress={() => Linking.openURL((agent.res as { link: string }).link)} />

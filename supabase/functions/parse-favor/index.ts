@@ -1,6 +1,6 @@
 // parse-favor: audio or text -> { doer_id, receiver_id, description } matched to group members.
 // OpenAI transcribes audio; the extraction LLM call goes through TrustedRouter (see llmJson).
-import { caller, env, fetchT, handler, HttpError, json, llmJson } from '../_shared/util.ts';
+import { caller, env, fetchT, handler, HttpError, json, llmJson, type Privacy } from '../_shared/util.ts';
 
 type Member = { id: string; name: string };
 export type ParseFavorResponse = {
@@ -12,6 +12,7 @@ export type ParseFavorResponse = {
   /** Only for photos: a value read from the picture (e.g. a receipt total). */
   value_usd?: number | null;
   value_reason?: string;
+  privacy?: Privacy;
 };
 
 async function transcribe(b64: string, mime: string) {
@@ -119,7 +120,7 @@ Deno.serve(
     const ids = new Set(members.map((m) => m.id));
     try {
       const me = members.find((m) => m.id === userId);
-      const { data } = await llmJson<{ doer_id: string | null; receiver_id: string | null; description: string }>([
+      const { data, privacy } = await llmJson<{ doer_id: string | null; receiver_id: string | null; description: string }>([
         {
           role: 'system',
           content:
@@ -137,6 +138,7 @@ Deno.serve(
         receiver_id: data.receiver_id && ids.has(data.receiver_id) ? data.receiver_id : null,
         description: String(data.description ?? transcript).slice(0, 200),
         source: 'ai',
+        privacy,
       };
       if (out.doer_id && out.doer_id === out.receiver_id) out.receiver_id = null;
       return json(out);
