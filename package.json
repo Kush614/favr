@@ -46,7 +46,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "seed": "node scripts/seed.mjs",
-    "e2e": "node scripts/e2e.mjs"
+    "e2e": "node scripts/e2e.mjs",
+    "e2e:ai": "node scripts/e2e-ai.mjs"
   },
   "private": true
 }

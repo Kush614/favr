@@ -63,10 +63,17 @@ Deno.serve(
         if (s.sandbox.state === 'error') throw new HttpError(502, 'Agent VM failed to start');
         await new Promise((r) => setTimeout(r, 1500));
       }
-      const p = await boat(`/sandboxes/${sandbox}/prompt`, {
-        method: 'POST',
-        body: JSON.stringify({ prompt: prompt(amount, city, toName), ...(env('BOAT_PROVIDER') ? { provider: env('BOAT_PROVIDER') } : {}) }),
-      });
+      let p;
+      try {
+        p = await boat(`/sandboxes/${sandbox}/prompt`, {
+          method: 'POST',
+          body: JSON.stringify({ prompt: prompt(amount, city, toName), ...(env('BOAT_PROVIDER') ? { provider: env('BOAT_PROVIDER') } : {}) }),
+        });
+      } catch (e) {
+        // Don't leave a VM running (and billing) if the agent can't start.
+        await boat(`/sandboxes/${sandbox}/stop`, { method: 'POST' }).catch(() => {});
+        throw e;
+      }
       return json({ state: 'running', sandbox_id: sandbox, prompt_id: p.promptId, progress: 'Agent is opening a browser…' } satisfies SettleAgentResponse);
     }
 
