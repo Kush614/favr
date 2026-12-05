@@ -1,7 +1,3 @@
-
-
-https://github.com/user-attachments/assets/b828a1ca-0ad9-4b0b-a9f9-1cef7396135e
-
 <p align="center">
   <img src="docs/images/icon.png" width="120" alt="favr app icon" />
 </p>
@@ -28,7 +24,7 @@ https://github.com/user-attachments/assets/b828a1ca-0ad9-4b0b-a9f9-1cef7396135e
 ## 🎬 Demo
 
 <p align="center">
-  <a href="https://github.com/Kush614/favr/blob/main/docs/demo/favr-demo.mp4"><img src="docs/demo/poster.jpg" width="720" alt="Watch the 3-minute favr demo" /></a>
+  <a href="https://github.com/user-attachments/assets/b828a1ca-0ad9-4b0b-a9f9-1cef7396135e"><img src="docs/demo/poster.jpg" width="720" alt="Watch the 3-minute favr demo" /></a>
 </p>
 <p align="center"><i>3:30 narrated walkthrough of every feature: voice, receipt upload, Runware cards, confetti, the Boat agent with its map, how-to videos, the kindness map and Friendship Wrapped.</i></p>
 
